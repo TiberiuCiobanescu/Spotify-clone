@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
+import SplashScreen from "./SplashScreen";
+import NavTabs, { type Tab } from "./NavTabs";
+import logo from "./assets/logo.png";
 
 type Track = {
   id: number;
@@ -22,7 +25,9 @@ function App() {
   const [artist, setArtist] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
-  const [showForm, setShowForm] = useState(false);
+  const [tab, setTab] = useState<Tab>("home");
+  const [showSplash, setShowSplash] = useState(true);
+  const hideSplash = useCallback(() => setShowSplash(false), []);
   const [searchTerm, setSearchTerm] = useState("");
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -105,7 +110,7 @@ function App() {
     setTitle("");
     setArtist("");
     setFile(null);
-    setShowForm(false);
+    setTab("home");
     loadTracks();
   };
 
@@ -134,6 +139,8 @@ function App() {
       (t.artist && t.artist.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
+  const visibleTracks = tab === "search" ? filteredTracks : tracks;
+
   const formatTime = (timeInSeconds: number) => {
     if (isNaN(timeInSeconds)) return "0:00";
     const minutes = Math.floor(timeInSeconds / 60);
@@ -143,23 +150,20 @@ function App() {
 
   return (
     <div className="spotify-app">
+      {showSplash && <SplashScreen onDone={hideSplash} />}
+
       {/* Header */}
       <header className="spotify-header">
         <div className="spotify-logo">
-          <div className="spotify-logo-icon">♫</div>
+          <img src={logo} alt="Music App" className="spotify-logo-img" />
           <h1>Music App</h1>
         </div>
-
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className={showForm ? "spotify-btn-toggle" : "spotify-btn-primary"}
-        >
-          {showForm ? "Închide" : "+ Adaugă Piesă"}
-        </button>
       </header>
 
+      <NavTabs active={tab} onChange={setTab} />
+
       <div className="spotify-content">
-        {showForm && (
+        {tab === "add" && (
           <div className="spotify-form-card">
             <h2 style={{ fontSize: "20px", marginBottom: "16px" }}>Încărcare Piesă Nouă</h2>
             <input
@@ -189,53 +193,61 @@ function App() {
           </div>
         )}
 
-        <h2 style={{ fontSize: "20px", marginBottom: "16px" }}>Piesele Tale</h2>
+        {tab !== "add" && (
+          <>
+            <h2 style={{ fontSize: "20px", marginBottom: "16px" }}>
+              {tab === "search" ? "Caută" : "Piesele Tale"}
+            </h2>
 
-        <input
-          placeholder="🔍 Caută o piesă sau un artist..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="spotify-input"
-          style={{ marginBottom: "20px" }}
-        />
+            {tab === "search" && (
+              <input
+                placeholder="🔍 Caută o piesă sau un artist..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="spotify-input"
+                style={{ marginBottom: "20px" }}
+              />
+            )}
 
-        {filteredTracks.length === 0 ? (
-          <p style={{ color: "var(--text)" }}>Nu am găsit nicio piesă.</p>
-        ) : (
-          <div className="spotify-tracks-list">
-            {filteredTracks.map((t, index) => {
-              const isSelected = current?.id === t.id;
-              return (
-                <div
-                  key={t.id}
-                  onClick={() => {
-                    if (t.filePath) {
-                      setCurrent(t);
-                      setIsPlaying(true);
-                    }
-                  }}
-                  className={`spotify-track-item ${isSelected ? "selected" : ""}`}
-                  style={{ opacity: t.filePath ? 1 : 0.5, cursor: t.filePath ? "pointer" : "not-allowed" }}
-                >
-                  <div className="spotify-track-info">
-                    <span className="spotify-track-index">{isSelected && isPlaying ? "▶" : index + 1}</span>
-                    <div>
-                      <div className="spotify-track-name">{t.title}</div>
-                      <div className="spotify-track-artist">{t.artist ?? "Artist Necunoscut"}</div>
+            {visibleTracks.length === 0 ? (
+              <p style={{ color: "var(--text)" }}>Nu am găsit nicio piesă.</p>
+            ) : (
+              <div className="spotify-tracks-list">
+                {visibleTracks.map((t, index) => {
+                  const isSelected = current?.id === t.id;
+                  return (
+                    <div
+                      key={t.id}
+                      onClick={() => {
+                        if (t.filePath) {
+                          setCurrent(t);
+                          setIsPlaying(true);
+                        }
+                      }}
+                      className={`spotify-track-item ${isSelected ? "selected" : ""}`}
+                      style={{ opacity: t.filePath ? 1 : 0.5, cursor: t.filePath ? "pointer" : "not-allowed" }}
+                    >
+                      <div className="spotify-track-info">
+                        <span className="spotify-track-index">{isSelected && isPlaying ? "▶" : index + 1}</span>
+                        <div>
+                          <div className="spotify-track-name">{t.title}</div>
+                          <div className="spotify-track-artist">{t.artist ?? "Artist Necunoscut"}</div>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={(e) => handleDelete(t.id, e)}
+                        title="Șterge piesa"
+                        className="spotify-delete-btn"
+                      >
+                        🗑
+                      </button>
                     </div>
-                  </div>
-
-                  <button
-                    onClick={(e) => handleDelete(t.id, e)}
-                    title="Șterge piesa"
-                    className="spotify-delete-btn"
-                  >
-                    🗑
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
       </div>
 
