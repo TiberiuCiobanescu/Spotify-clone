@@ -79,11 +79,25 @@ public class TrackController {
                 .body(resource);
     }
 
-    @DeleteMapping("/{id}")
+  @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (!trackRepository.existsById(id)) {
+        Track track = trackRepository.findById(id).orElse(null);
+        if (track == null) {
             return ResponseEntity.notFound().build();
         }
+
+        // Ștergem fișierul fizic de pe disc dacă există o cale asociată
+        if (track.getFilePath() != null) {
+            try {
+                Path file = Paths.get("uploads").resolve(track.getFilePath());
+                Files.deleteIfExists(file);
+            } catch (IOException e) {
+                // Dacă apare o eroare la ștergerea fișierului, o putem ignora sau loga, 
+                // dar continuăm ștergerea din baza de date
+                e.printStackTrace();
+            }
+        }
+
         trackRepository.deleteById(id);
         return ResponseEntity.noContent().build();
     }
