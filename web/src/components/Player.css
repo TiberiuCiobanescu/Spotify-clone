@@ -1,0 +1,76 @@
+/* Butoane de player suplimentare */
+.control-btn.active {
+    color: var(--accent);
+}
+
+.control-btn.active:hover {
+    color: var(--accent);
+}
+
+.repeat-wrap {
+    position: relative;
+    display: flex;
+}
+
+.repeat-badge {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    color: #000;
+    background: var(--accent);
+    border-radius: 50%;
+    width: 12px;
+    height: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+/* Volum, in coloana din dreapta */
+.player-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.volume-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 110px;
+    height: 4px;
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    background: linear-gradient(to right, var(--text-h) var(--v), #26262b var(--v));
+}
+
+.volume-slider:hover {
+    background: linear-gradient(to right, var(--accent) var(--v), #26262b var(--v));
+}
+
+.volume-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--text-h);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.volume-slider:hover::-webkit-slider-thumb {
+    opacity: 1;
+}
+
+.volume-slider::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: none;
+    border-radius: 50%;
+    background: var(--text-h);
+}
