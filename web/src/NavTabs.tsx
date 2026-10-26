@@ -1,10 +1,11 @@
 import "./NavTabs.css";
 
-export type Tab = "home" | "search" | "add";
+export type Tab = "home" | "search" | "playlists" | "add";
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: "home", label: "Acasă", icon: "🏠" },
   { id: "search", label: "Caută", icon: "🔍" },
+  { id: "playlists", label: "Playlisturi", icon: "🎶" },
   { id: "add", label: "Adaugă", icon: "＋" },
 ];
 
