@@ -1,0 +1,40 @@
+/* Numerele de culoare sunt "înregistrate", ca browserul să le poată anima lin */
+@property --np-r {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 30;
+}
+
+@property --np-g {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 215;
+}
+
+@property --np-b {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 96;
+}
+
+/* Tot ce folosea var(--accent) (verdele) ia acum culoarea piesei */
+.shell {
+    --accent: rgb(var(--np-r) var(--np-g) var(--np-b));
+    --accent-soft: rgb(var(--np-r) var(--np-g) var(--np-b) / 0.14);
+    --accent-border: rgb(var(--np-r) var(--np-g) var(--np-b) / 0.35);
+    transition: --np-r 1.4s ease, --np-g 1.4s ease, --np-b 1.4s ease;
+}
+
+/* Degradeul de sus din mijloc */
+.main-view {
+    background:
+        linear-gradient(180deg,
+            rgb(var(--np-r) var(--np-g) var(--np-b) / 0.34) 0,
+            rgb(var(--np-r) var(--np-g) var(--np-b) / 0) 340px),
+        var(--code-bg);
+}
+
+/* Strălucirea din jurul coperții mari, cât timp cântă */
+.np-art.playing {
+    box-shadow: 0 0 70px -8px rgb(var(--np-r) var(--np-g) var(--np-b) / 0.45);
+}

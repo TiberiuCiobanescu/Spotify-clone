@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./Player.css";
 import type { Track } from "../types";
 import { streamUrl } from "../api";
+import Cover from "./Cover";
 
 export type RepeatMode = "off" | "all" | "one";
 
@@ -213,7 +214,7 @@ export default function Player({
   return (
     <div className="spotify-bottom-player">
       <div className="player-left-info">
-        <div className="player-cover">🎵</div>
+        <Cover key={track.id + (track.coverPath ?? "")} track={track} className="player-cover" />
         <div style={{ overflow: "hidden" }}>
           <div style={{ fontWeight: 600, fontSize: 14, color: "var(--text-h)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {track.title}

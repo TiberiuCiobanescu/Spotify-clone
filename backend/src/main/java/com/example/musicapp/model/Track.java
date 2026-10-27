@@ -25,4 +25,6 @@ public class Track {
     private Integer durationSeconds;
 
     private String filePath;
+
+    private String coverPath;
 }

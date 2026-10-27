@@ -1,20 +1,23 @@
 package com.example.musicapp.controller;
 
 import com.example.musicapp.model.Track;
+import com.example.musicapp.repository.PlaylistRepository;
 import com.example.musicapp.repository.TrackRepository;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
-import org.springframework.http.MediaType;
 
-import java.net.MalformedURLException;
 import java.io.IOException;
+import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,9 +25,11 @@ import java.util.UUID;
 @RequestMapping("/api/tracks")
 public class TrackController {
     private final TrackRepository trackRepository;
+    private final PlaylistRepository playlistRepository;
 
-    public TrackController(TrackRepository trackRepository) {
+    public TrackController(TrackRepository trackRepository, PlaylistRepository playlistRepository) {
         this.trackRepository = trackRepository;
+        this.playlistRepository = playlistRepository;
     }
 
     @GetMapping
@@ -60,7 +65,6 @@ public class TrackController {
 
         track.setFilePath(filename);
         return ResponseEntity.ok(trackRepository.save(track));
-
     }
 
     @GetMapping("/{id}/stream")
@@ -79,26 +83,95 @@ public class TrackController {
                 .body(resource);
     }
 
-  @DeleteMapping("/{id}")
+    // ---------- Coperta piesei ----------
+
+    @PostMapping("/{id}/cover")
+    public ResponseEntity<Track> uploadCover(@PathVariable Long id, @RequestParam("file") MultipartFile file)
+            throws IOException {
+        Track track = trackRepository.findById(id).orElse(null);
+        if (track == null) {
+            return ResponseEntity.notFound().build();
+        }
+        String ext = coverExtension(file.getContentType());
+        if (file.isEmpty() || ext == null) {
+            return ResponseEntity.badRequest().build(); // doar jpg, png sau webp
+        }
+
+        Path dir = Paths.get("uploads", "covers");
+        Files.createDirectories(dir);
+        String filename = UUID.randomUUID() + ext;
+        Files.copy(file.getInputStream(), dir.resolve(filename));
+
+        deleteCoverFile(track); // scoatem coperta veche, dacă exista
+        track.setCoverPath(filename);
+        return ResponseEntity.ok(trackRepository.save(track));
+    }
+
+    @GetMapping("/{id}/cover")
+    public ResponseEntity<Resource> cover(@PathVariable Long id) throws MalformedURLException {
+        Track track = trackRepository.findById(id).orElse(null);
+        if (track == null || track.getCoverPath() == null) {
+            return ResponseEntity.notFound().build();
+        }
+        Path file = Paths.get("uploads", "covers").resolve(track.getCoverPath());
+        Resource resource = new UrlResource(file.toUri());
+        if (!resource.exists()) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(coverMime(track.getCoverPath())))
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(30)))
+                .body(resource);
+    }
+
+    private static String coverExtension(String contentType) {
+        if (contentType == null) return null;
+        return switch (contentType) {
+            case "image/jpeg" -> ".jpg";
+            case "image/png" -> ".png";
+            case "image/webp" -> ".webp";
+            default -> null;
+        };
+    }
+
+    private static String coverMime(String filename) {
+        if (filename.endsWith(".png")) return "image/png";
+        if (filename.endsWith(".webp")) return "image/webp";
+        return "image/jpeg";
+    }
+
+    private void deleteCoverFile(Track track) {
+        if (track.getCoverPath() == null) return;
+        try {
+            Files.deleteIfExists(Paths.get("uploads", "covers").resolve(track.getCoverPath()));
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    // ---------- Ștergere ----------
+
+    @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         Track track = trackRepository.findById(id).orElse(null);
         if (track == null) {
             return ResponseEntity.notFound().build();
         }
 
-        // Ștergem fișierul fizic de pe disc dacă există o cale asociată
+        // Întâi baza de date: scoatem piesa din playlisturi, apoi o ștergem
+        playlistRepository.removeTrackFromAll(id);
+        trackRepository.deleteById(id);
+
+        // Abia apoi fișierele de pe disc
         if (track.getFilePath() != null) {
             try {
-                Path file = Paths.get("uploads").resolve(track.getFilePath());
-                Files.deleteIfExists(file);
+                Files.deleteIfExists(Paths.get("uploads").resolve(track.getFilePath()));
             } catch (IOException e) {
-                // Dacă apare o eroare la ștergerea fișierului, o putem ignora sau loga, 
-                // dar continuăm ștergerea din baza de date
                 e.printStackTrace();
             }
         }
+        deleteCoverFile(track);
 
-        trackRepository.deleteById(id);
         return ResponseEntity.noContent().build();
     }
 }

@@ -1,8 +1,12 @@
-import type { Track } from "./types";
+import type { Playlist, Track } from "./types";
 
-const API = "http://localhost:8080/api/tracks";
+const BASE = "http://localhost:8080/api";
+const API = `${BASE}/tracks`;
+const PLAYLISTS = `${BASE}/playlists`;
 
 export const streamUrl = (id: number) => `${API}/${id}/stream`;
+
+/* ---------- Piese ---------- */
 
 export async function getTracks(): Promise<Track[]> {
   const res = await fetch(API);
@@ -15,7 +19,8 @@ export async function getTracks(): Promise<Track[]> {
 export async function addTrack(
   title: string,
   artist: string,
-  file: File
+  file: File,
+  cover?: File | null
 ): Promise<string | null> {
   const createRes = await fetch(API, {
     method: "POST",
@@ -34,10 +39,56 @@ export async function addTrack(
   });
   if (!uploadRes.ok) return "Piesa a fost creată, dar upload-ul a eșuat.";
 
+  if (cover) {
+    const coverData = new FormData();
+    coverData.append("file", cover);
+    const coverRes = await fetch(`${API}/${created.id}/cover`, {
+      method: "POST",
+      body: coverData,
+    });
+    if (!coverRes.ok) return "Piesa a fost adăugată, dar poza nu s-a încărcat.";
+  }
+
   return null;
 }
 
+// Adresa pozei de copertă (sau null dacă piesa nu are). ?v= forțează reîncărcarea când se schimbă poza.
+export const coverUrl = (t: Track) =>
+  t.coverPath ? `${API}/${t.id}/cover?v=${encodeURIComponent(t.coverPath)}` : null;
+
 export async function deleteTrack(id: number): Promise<boolean> {
   const res = await fetch(`${API}/${id}`, { method: "DELETE" });
+  return res.ok;
+}
+
+/* ---------- Playlisturi ---------- */
+
+export async function getPlaylists(): Promise<Playlist[]> {
+  const res = await fetch(PLAYLISTS);
+  if (!res.ok) throw new Error("Nu pot încărca playlisturile.");
+  return res.json();
+}
+
+export async function createPlaylist(name: string): Promise<boolean> {
+  const res = await fetch(PLAYLISTS, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  return res.ok;
+}
+
+export async function deletePlaylist(id: number): Promise<boolean> {
+  const res = await fetch(`${PLAYLISTS}/${id}`, { method: "DELETE" });
+  return res.ok;
+}
+
+export async function addToPlaylist(playlistId: number, trackId: number): Promise<boolean> {
+  const res = await fetch(`${PLAYLISTS}/${playlistId}/tracks/${trackId}`, { method: "POST" });
+  return res.ok;
+}
+
+export async function removeFromPlaylist(playlistId: number, trackId: number): Promise<boolean> {
+  const res = await fetch(`${PLAYLISTS}/${playlistId}/tracks/${trackId}`, { method: "DELETE" });
   return res.ok;
 }

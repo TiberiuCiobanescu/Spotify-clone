@@ -1,17 +1,52 @@
-import type { MouseEvent } from "react";
-import type { Track } from "../types";
+import { useEffect, useState } from "react";
+import "./TrackList.css";
+import Cover from "./Cover";
+import type { Playlist, Track } from "../types";
 
 type Props = {
   tracks: Track[];
   currentId: number | null;
   isPlaying: boolean;
   onSelect: (track: Track) => void;
-  onDelete: (id: number) => void;
+  onDelete?: (id: number) => void; // șterge piesa definitiv
+  onRemove?: (id: number) => void; // scoate piesa dintr-un playlist
+  playlists?: Playlist[];
+  onTogglePlaylist?: (trackId: number, playlist: Playlist) => void;
+  emptyText?: string;
 };
 
-export default function TrackList({ tracks, currentId, isPlaying, onSelect, onDelete }: Props) {
+export default function TrackList({
+  tracks,
+  currentId,
+  isPlaying,
+  onSelect,
+  onDelete,
+  onRemove,
+  playlists,
+  onTogglePlaylist,
+  emptyText = "Nu am găsit nicio piesă.",
+}: Props) {
+  const [openMenu, setOpenMenu] = useState<number | null>(null);
+
+  // Meniul se închide la click în afara lui sau la Esc
+  useEffect(() => {
+    if (openMenu === null) return;
+    const onDown = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest(".track-actions")) setOpenMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenu(null);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [openMenu]);
+
   if (tracks.length === 0) {
-    return <p style={{ color: "var(--text)" }}>Nu am găsit nicio piesă.</p>;
+    return <p style={{ color: "var(--text)" }}>{emptyText}</p>;
   }
 
   return (
@@ -22,27 +57,77 @@ export default function TrackList({ tracks, currentId, isPlaying, onSelect, onDe
           <div
             key={t.id}
             onClick={() => t.filePath && onSelect(t)}
-            className={`spotify-track-item ${isSelected ? "selected" : ""}`}
+            className={`spotify-track-item ${isSelected ? "selected" : ""} ${
+              openMenu === t.id ? "menu-open" : ""
+            }`}
             style={{ opacity: t.filePath ? 1 : 0.5, cursor: t.filePath ? "pointer" : "not-allowed" }}
           >
             <div className="spotify-track-info">
               <span className="spotify-track-index">{isSelected && isPlaying ? "▶" : index + 1}</span>
+              
+              {/* Coperta piesei integrată aici */}
+              <Cover track={t} />
+
               <div>
                 <div className="spotify-track-name">{t.title}</div>
                 <div className="spotify-track-artist">{t.artist ?? "Artist Necunoscut"}</div>
               </div>
             </div>
 
-            <button
-              onClick={(e: MouseEvent) => {
-                e.stopPropagation();
-                onDelete(t.id);
-              }}
-              title="Șterge piesa"
-              className="spotify-delete-btn"
-            >
-              🗑
-            </button>
+            <div className="track-actions" onClick={(e) => e.stopPropagation()}>
+              {playlists && onTogglePlaylist && (
+                <>
+                  <button
+                    className="track-menu-btn"
+                    title="Adaugă în playlist"
+                    onClick={() => setOpenMenu(openMenu === t.id ? null : t.id)}
+                  >
+                    ＋
+                  </button>
+                  {openMenu === t.id && (
+                    <div className="track-menu">
+                      <div className="track-menu-title">Adaugă în playlist</div>
+                      {playlists.length === 0 && (
+                        <div className="track-menu-empty">Creează întâi un playlist în tab-ul Playlisturi.</div>
+                      )}
+                      {playlists.map((p) => {
+                        const inList = p.tracks.some((x) => x.id === t.id);
+                        return (
+                          <button
+                            key={p.id}
+                            className="track-menu-item"
+                            onClick={() => onTogglePlaylist(t.id, p)}
+                          >
+                            <span className="check">{inList ? "✓" : ""}</span>
+                            {p.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {onRemove && (
+                <button
+                  onClick={() => onRemove(t.id)}
+                  title="Scoate din playlist"
+                  className="spotify-delete-btn"
+                >
+                  ✕
+                </button>
+              )}
+
+              {onDelete && (
+                <button
+                  onClick={() => onDelete(t.id)}
+                  title="Șterge piesa"
+                  className="spotify-delete-btn"
+                >
+                  🗑
+                </button>
+              )}
+            </div>
           </div>
         );
       })}

@@ -76,3 +76,9 @@
     font-size: 13px;
     color: var(--text);
 }
+
+/* Rândul cu meniul deschis stă deasupra celorlalte, ca meniul să nu fie acoperit */
+.spotify-track-item.menu-open {
+    position: relative;
+    z-index: 20;
+}

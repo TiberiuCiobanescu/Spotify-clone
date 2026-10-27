@@ -1,16 +1,37 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import SplashScreen from "./SplashScreen";
-import NavTabs, { type Tab } from "./NavTabs";
-import logo from "./assets/logo.png";
-import type { Track } from "./types";
-import { getTracks, deleteTrack } from "./api";
+import Sidebar, { type Tab } from "./components/Sidebar";
+import type { Playlist, Track } from "./types";
+import {
+  getTracks,
+  deleteTrack,
+  getPlaylists,
+  createPlaylist,
+  deletePlaylist,
+  addToPlaylist,
+  removeFromPlaylist,
+} from "./api";
 import TrackList from "./components/TrackList";
 import Player, { type RepeatMode } from "./components/Player";
 import AddTrackForm from "./components/AddTrackForm";
+import PlaylistsView from "./components/PlaylistsView";
+import NowPlaying from "./components/NowPlaying";
+import "./layout.css";
+import "./accent.css";
+import { getAccent } from "./colors";
+
+const greeting = () => {
+  const h = new Date().getHours();
+  if (h < 12) return "Bună dimineața";
+  if (h < 18) return "Bună ziua";
+  return "Bună seara";
+};
 
 function App() {
   const [tracks, setTracks] = useState<Track[]>([]);
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [selectedPlaylistId, setSelectedPlaylistId] = useState<number | null>(null);
   const [current, setCurrent] = useState<Track | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
@@ -22,31 +43,60 @@ function App() {
   const [repeat, setRepeat] = useState<RepeatMode>("off");
   const [replayTick, setReplayTick] = useState(0);
 
+  const shellRef = useRef<HTMLDivElement>(null);
+
+  // La fiecare piesă nouă, calculăm culoarea ei și o punem pe pagină
+  useEffect(() => {
+    if (!current) return;
+    let cancelled = false;
+    getAccent(current).then(([r, g, b]) => {
+      if (cancelled || !shellRef.current) return;
+      const s = shellRef.current.style;
+      s.setProperty("--np-r", String(r));
+      s.setProperty("--np-g", String(g));
+      s.setProperty("--np-b", String(b));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [current]);
+
   const loadTracks = () => {
     getTracks()
       .then(setTracks)
       .catch(() => alert("Nu mă pot conecta la server. Rulează backend-ul?"));
   };
 
+  const loadPlaylists = () => {
+    getPlaylists().then(setPlaylists).catch(() => {});
+  };
+
   useEffect(() => {
     loadTracks();
+    loadPlaylists();
   }, []);
 
-  // Lista afișată (și cea pe care merg anterior/următor)
-  const term = searchTerm.toLowerCase();
-  const visibleTracks =
-    tab === "search"
-      ? tracks.filter(
-          (t) =>
-            t.title.toLowerCase().includes(term) ||
-            (t.artist && t.artist.toLowerCase().includes(term))
-        )
-      : tracks;
+  const selectedPlaylist = playlists.find((p) => p.id === selectedPlaylistId) ?? null;
 
-  // Doar piesele care au fișier audio pot fi redate
+  // Lista afișată = coada pe care merg anterior/următor
+  const term = searchTerm.toLowerCase();
+  let visibleTracks: Track[] = tracks;
+  if (tab === "search") {
+    visibleTracks = tracks.filter(
+      (t) =>
+        t.title.toLowerCase().includes(term) ||
+        (t.artist && t.artist.toLowerCase().includes(term))
+    );
+  } else if (tab === "playlists") {
+    visibleTracks = selectedPlaylist ? selectedPlaylist.tracks : [];
+  }
+
   const playable = visibleTracks.filter((t) => t.filePath);
 
-  // Trece la o piesă; dacă e aceeași, o repornește de la început
+  // Următoarele piese, pentru panoul din dreapta
+  const currentIndex = current ? playable.findIndex((t) => t.id === current.id) : -1;
+  const upcoming = currentIndex === -1 ? [] : playable.slice(currentIndex + 1, currentIndex + 6);
+
   const jumpTo = (target: Track) => {
     if (current && target.id === current.id) setReplayTick((n) => n + 1);
     else setCurrent(target);
@@ -68,7 +118,6 @@ function App() {
     const i = playable.findIndex((t) => t.id === current.id);
     if (i + 1 < playable.length) jumpTo(playable[i + 1]);
     else if (repeat === "all") jumpTo(playable[0]);
-    // altfel: s-a terminat lista, ne oprim
   };
 
   const goPrev = () => {
@@ -93,36 +142,109 @@ function App() {
       setIsPlaying(false);
     }
     loadTracks();
+    loadPlaylists();
+  };
+
+  // Adaugă piesa în playlist, sau o scoate dacă e deja acolo
+  const handleTogglePlaylist = async (trackId: number, playlist: Playlist) => {
+    const inList = playlist.tracks.some((t) => t.id === trackId);
+    const ok = inList
+      ? await removeFromPlaylist(playlist.id, trackId)
+      : await addToPlaylist(playlist.id, trackId);
+    if (!ok) alert("Nu am putut modifica playlistul.");
+    loadPlaylists();
+  };
+
+  const handleCreatePlaylist = async (name: string) => {
+    if (!(await createPlaylist(name))) alert("Nu am putut crea playlistul.");
+    loadPlaylists();
+  };
+
+  const handleDeletePlaylist = async (id: number) => {
+    if (!window.confirm("Ștergi playlistul? Piesele rămân în librărie.")) return;
+    if (!(await deletePlaylist(id))) {
+      alert("Nu am putut șterge playlistul.");
+      return;
+    }
+    if (selectedPlaylistId === id) setSelectedPlaylistId(null);
+    loadPlaylists();
+  };
+
+  const handleRemoveFromPlaylist = async (trackId: number) => {
+    if (!selectedPlaylist) return;
+    await removeFromPlaylist(selectedPlaylist.id, trackId);
+    loadPlaylists();
   };
 
   return (
-    <div className="spotify-app">
+    <div ref={shellRef} className={`shell ${current ? "has-player" : ""}`}>
       {showSplash && <SplashScreen onDone={hideSplash} />}
 
-      <header className="spotify-header">
-        <div className="spotify-logo">
-          <img src={logo} alt="Music App" className="spotify-logo-img" />
-          <h1>Music App</h1>
-        </div>
-      </header>
+      <Sidebar
+        tab={tab}
+        onChange={(t) => {
+          setTab(t);
+          if (t === "playlists") setSelectedPlaylistId(null);
+        }}
+        playlists={playlists}
+        selectedPlaylistId={selectedPlaylistId}
+        onOpenPlaylist={(id) => {
+          setSelectedPlaylistId(id);
+          setTab("playlists");
+        }}
+        onCreatePlaylist={handleCreatePlaylist}
+      />
 
-      <NavTabs active={tab} onChange={setTab} />
+      <main className="main-view">
+        <div className="main-inner">
+          {tab === "add" && (
+            <AddTrackForm
+              onAdded={() => {
+                setTab("home");
+                loadTracks();
+              }}
+            />
+          )}
 
-      <div className="spotify-content">
-        {tab === "add" ? (
-          <AddTrackForm
-            onAdded={() => {
-              setTab("home");
-              loadTracks();
-            }}
-          />
-        ) : (
-          <>
-            <h2 style={{ fontSize: "20px", marginBottom: "16px" }}>
-              {tab === "search" ? "Caută" : "Piesele Tale"}
-            </h2>
+          {tab === "playlists" && (
+            <PlaylistsView
+              playlists={playlists}
+              selected={selectedPlaylist}
+              onOpen={setSelectedPlaylistId}
+              onBack={() => setSelectedPlaylistId(null)}
+              onCreate={handleCreatePlaylist}
+              onDeletePlaylist={handleDeletePlaylist}
+            >
+              <TrackList
+                tracks={visibleTracks}
+                currentId={current?.id ?? null}
+                isPlaying={isPlaying}
+                onSelect={jumpTo}
+                onRemove={handleRemoveFromPlaylist}
+                emptyText="Playlistul e gol. Adaugă piese cu butonul ＋ din tab-ul Acasă."
+              />
+            </PlaylistsView>
+          )}
 
-            {tab === "search" && (
+          {tab === "home" && (
+            <>
+              <h1 className="greeting">{greeting()}</h1>
+              <h2 className="section-title">Piesele tale</h2>
+              <TrackList
+                tracks={visibleTracks}
+                currentId={current?.id ?? null}
+                isPlaying={isPlaying}
+                onSelect={jumpTo}
+                onDelete={handleDelete}
+                playlists={playlists}
+                onTogglePlaylist={handleTogglePlaylist}
+              />
+            </>
+          )}
+
+          {tab === "search" && (
+            <>
+              <h1 className="greeting">Caută</h1>
               <input
                 placeholder="🔍 Caută o piesă sau un artist..."
                 value={searchTerm}
@@ -130,18 +252,27 @@ function App() {
                 className="spotify-input"
                 style={{ marginBottom: "20px" }}
               />
-            )}
+              <TrackList
+                tracks={visibleTracks}
+                currentId={current?.id ?? null}
+                isPlaying={isPlaying}
+                onSelect={jumpTo}
+                onDelete={handleDelete}
+                playlists={playlists}
+                onTogglePlaylist={handleTogglePlaylist}
+              />
+            </>
+          )}
+        </div>
+      </main>
 
-            <TrackList
-              tracks={visibleTracks}
-              currentId={current?.id ?? null}
-              isPlaying={isPlaying}
-              onSelect={jumpTo}
-              onDelete={handleDelete}
-            />
-          </>
-        )}
-      </div>
+      <NowPlaying
+        track={current}
+        isPlaying={isPlaying}
+        shuffle={shuffle}
+        upcoming={upcoming}
+        onSelect={jumpTo}
+      />
 
       {current && (
         <Player
