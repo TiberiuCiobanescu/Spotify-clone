@@ -20,6 +20,8 @@ import NowPlaying from "./components/NowPlaying";
 import "./layout.css";
 import "./accent.css";
 import { getAccent } from "./colors";
+import Notifications from "./components/Notifications";
+import { toast, confirmDialog } from "./notify";
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -64,7 +66,7 @@ function App() {
   const loadTracks = () => {
     getTracks()
       .then(setTracks)
-      .catch(() => alert("Nu mă pot conecta la server. Rulează backend-ul?"));
+      .catch(() => toast("Nu mă pot conecta la server. Rulează backend-ul?"));
   };
 
   const loadPlaylists = () => {
@@ -132,15 +134,16 @@ function App() {
     setRepeat((r) => (r === "off" ? "all" : r === "all" ? "one" : "off"));
 
   const handleDelete = async (id: number) => {
-    if (!window.confirm("Ești sigur că vrei să ștergi această piesă?")) return;
+    if (!(await confirmDialog("Ștergi această piesă? Fișierul audio se șterge definitiv."))) return;
     if (!(await deleteTrack(id))) {
-      alert("Eroare la ștergerea piesei.");
+      toast("Eroare la ștergerea piesei.");
       return;
     }
     if (current?.id === id) {
       setCurrent(null);
       setIsPlaying(false);
     }
+    toast("Piesă ștearsă", "success");
     loadTracks();
     loadPlaylists();
   };
@@ -148,37 +151,54 @@ function App() {
   // Adaugă piesa în playlist, sau o scoate dacă e deja acolo
   const handleTogglePlaylist = async (trackId: number, playlist: Playlist) => {
     const inList = playlist.tracks.some((t) => t.id === trackId);
+    const track = tracks.find((t) => t.id === trackId);
     const ok = inList
       ? await removeFromPlaylist(playlist.id, trackId)
       : await addToPlaylist(playlist.id, trackId);
-    if (!ok) alert("Nu am putut modifica playlistul.");
+    if (!ok) toast("Nu am putut modifica playlistul.");
+    else
+      toast(
+        inList
+          ? `„${track?.title ?? "Piesa"}" a fost eliminată din „${playlist.name}"`
+          : `„${track?.title ?? "Piesa"}" a fost adăugată în „${playlist.name}"`,
+        "success"
+      );
     loadPlaylists();
   };
 
   const handleCreatePlaylist = async (name: string) => {
-    if (!(await createPlaylist(name))) alert("Nu am putut crea playlistul.");
+    if (!(await createPlaylist(name))) toast("Nu am putut crea playlistul.");
     loadPlaylists();
   };
 
   const handleDeletePlaylist = async (id: number) => {
-    if (!window.confirm("Ștergi playlistul? Piesele rămân în librărie.")) return;
+    if (!(await confirmDialog("Ștergi playlistul? Piesele rămân în librărie."))) return;
     if (!(await deletePlaylist(id))) {
-      alert("Nu am putut șterge playlistul.");
+      toast("Nu am putut șterge playlistul.");
       return;
     }
     if (selectedPlaylistId === id) setSelectedPlaylistId(null);
     loadPlaylists();
   };
 
+  // Butonul ✕ din interiorul unui playlist
   const handleRemoveFromPlaylist = async (trackId: number) => {
     if (!selectedPlaylist) return;
-    await removeFromPlaylist(selectedPlaylist.id, trackId);
+    const track = selectedPlaylist.tracks.find((t) => t.id === trackId);
+    const ok = await removeFromPlaylist(selectedPlaylist.id, trackId);
+    if (!ok) toast("Nu am putut scoate piesa din playlist.");
+    else
+      toast(
+        `„${track?.title ?? "Piesa"}" a fost eliminată din „${selectedPlaylist.name}"`,
+        "success"
+      );
     loadPlaylists();
   };
 
   return (
     <div ref={shellRef} className={`shell ${current ? "has-player" : ""}`}>
       {showSplash && <SplashScreen onDone={hideSplash} />}
+      <Notifications />
 
       <Sidebar
         tab={tab}
