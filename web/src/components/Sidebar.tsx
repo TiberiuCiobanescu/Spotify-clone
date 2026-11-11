@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import logo from "../assets/logo.png";
 import type { Playlist } from "../types";
 
-export type Tab = "home" | "search" | "playlists" | "add";
+export type Tab = "home" | "search" | "liked" | "playlists" | "add";
 
 type Props = {
   tab: Tab;
@@ -11,6 +11,7 @@ type Props = {
   selectedPlaylistId: number | null;
   onOpenPlaylist: (id: number) => void;
   onCreatePlaylist: (name: string) => Promise<void>;
+  likedCount: number;
 };
 
 // Culoare stabilă calculată din nume (aceeași logică ca la coperți)
@@ -58,6 +59,15 @@ const NAV: { id: Tab; label: string; icon: ReactNode }[] = [
     ),
   },
   {
+    id: "liked",
+    label: "Piese apreciate",
+    icon: (
+      <Icon>
+        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+      </Icon>
+    ),
+  },
+  {
     id: "add",
     label: "Adaugă piesă",
     icon: (
@@ -76,6 +86,7 @@ export default function Sidebar({
   selectedPlaylistId,
   onOpenPlaylist,
   onCreatePlaylist,
+  likedCount,
 }: Props) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -103,6 +114,7 @@ export default function Sidebar({
             >
               {item.icon}
               <span>{item.label}</span>
+              {item.id === "liked" && likedCount > 0 && <span className="side-badge">{likedCount}</span>}
             </button>
           ))}
         </nav>

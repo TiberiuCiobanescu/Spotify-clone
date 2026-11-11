@@ -11,6 +11,7 @@ import {
   deletePlaylist,
   addToPlaylist,
   removeFromPlaylist,
+  setLiked,
 } from "./api";
 import TrackList from "./components/TrackList";
 import Player, { type RepeatMode } from "./components/Player";
@@ -80,6 +81,9 @@ function App() {
 
   const selectedPlaylist = playlists.find((p) => p.id === selectedPlaylistId) ?? null;
 
+  // Piesele apreciate; id-urile se iau din lista principală, ca inimioara să fie la fel peste tot
+  const likedIds = new Set(tracks.filter((t) => t.liked).map((t) => t.id));
+
   // Lista afișată = coada pe care merg anterior/următor
   const term = searchTerm.toLowerCase();
   let visibleTracks: Track[] = tracks;
@@ -89,6 +93,8 @@ function App() {
         t.title.toLowerCase().includes(term) ||
         (t.artist && t.artist.toLowerCase().includes(term))
     );
+  } else if (tab === "liked") {
+    visibleTracks = tracks.filter((t) => t.liked);
   } else if (tab === "playlists") {
     visibleTracks = selectedPlaylist ? selectedPlaylist.tracks : [];
   }
@@ -166,6 +172,22 @@ function App() {
     loadPlaylists();
   };
 
+  const handleToggleLike = async (track: Track) => {
+    const next = !track.liked;
+    const updated = await setLiked(track.id, next);
+    if (!updated) {
+      toast("Nu am putut actualiza piesa.");
+      return;
+    }
+    setTracks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    toast(
+      next
+        ? `„${track.title}" a fost adăugată la Piese apreciate`
+        : `„${track.title}" a fost eliminată din Piese apreciate`,
+      "success"
+    );
+  };
+
   const handleCreatePlaylist = async (name: string) => {
     if (!(await createPlaylist(name))) toast("Nu am putut crea playlistul.");
     loadPlaylists();
@@ -213,6 +235,7 @@ function App() {
           setTab("playlists");
         }}
         onCreatePlaylist={handleCreatePlaylist}
+        likedCount={likedIds.size}
       />
 
       <main className="main-view">
@@ -240,6 +263,8 @@ function App() {
                 currentId={current?.id ?? null}
                 isPlaying={isPlaying}
                 onSelect={jumpTo}
+                likedIds={likedIds}
+                onToggleLike={handleToggleLike}
                 onRemove={handleRemoveFromPlaylist}
                 emptyText="Playlistul e gol. Adaugă piese cu butonul ＋ din tab-ul Acasă."
               />
@@ -255,9 +280,31 @@ function App() {
                 currentId={current?.id ?? null}
                 isPlaying={isPlaying}
                 onSelect={jumpTo}
+                likedIds={likedIds}
+                onToggleLike={handleToggleLike}
                 onDelete={handleDelete}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}
+              />
+            </>
+          )}
+
+          {tab === "liked" && (
+            <>
+              <h1 className="greeting">Piese apreciate</h1>
+              <p className="section-sub">
+                {likedIds.size} {likedIds.size === 1 ? "piesă" : "piese"}
+              </p>
+              <TrackList
+                tracks={visibleTracks}
+                currentId={current?.id ?? null}
+                isPlaying={isPlaying}
+                onSelect={jumpTo}
+                likedIds={likedIds}
+                onToggleLike={handleToggleLike}
+                playlists={playlists}
+                onTogglePlaylist={handleTogglePlaylist}
+                emptyText="Încă nu ai apreciat nicio piesă. Apasă ♡ pe o piesă ca să o găsești aici."
               />
             </>
           )}
@@ -277,6 +324,8 @@ function App() {
                 currentId={current?.id ?? null}
                 isPlaying={isPlaying}
                 onSelect={jumpTo}
+                likedIds={likedIds}
+                onToggleLike={handleToggleLike}
                 onDelete={handleDelete}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}

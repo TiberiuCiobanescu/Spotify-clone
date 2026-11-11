@@ -92,3 +92,9 @@ export async function removeFromPlaylist(playlistId: number, trackId: number): P
   const res = await fetch(`${PLAYLISTS}/${playlistId}/tracks/${trackId}`, { method: "DELETE" });
   return res.ok;
 }
+
+// Marchează sau demarchează o piesă ca apreciată; întoarce piesa actualizată
+export async function setLiked(id: number, liked: boolean): Promise<Track | null> {
+  const res = await fetch(`${API}/${id}/like?liked=${liked}`, { method: "PUT" });
+  return res.ok ? res.json() : null;
+}

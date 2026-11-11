@@ -149,6 +149,18 @@ public class TrackController {
         }
     }
 
+    // ---------- Piese apreciate ----------
+
+    @PutMapping("/{id}/like")
+    public ResponseEntity<Track> setLiked(@PathVariable Long id, @RequestParam boolean liked) {
+        Track track = trackRepository.findById(id).orElse(null);
+        if (track == null) {
+            return ResponseEntity.notFound().build();
+        }
+        track.setLiked(liked);
+        return ResponseEntity.ok(trackRepository.save(track));
+    }
+
     // ---------- Ștergere ----------
 
     @DeleteMapping("/{id}")

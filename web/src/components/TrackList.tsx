@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "./TrackList.css";
-import Cover from "./Cover";
 import type { Playlist, Track } from "../types";
+import Cover from "./Cover";
 
 type Props = {
   tracks: Track[];
@@ -12,8 +12,27 @@ type Props = {
   onRemove?: (id: number) => void; // scoate piesa dintr-un playlist
   playlists?: Playlist[];
   onTogglePlaylist?: (trackId: number, playlist: Playlist) => void;
+  likedIds?: Set<number>;
+  onToggleLike?: (track: Track) => void;
   emptyText?: string;
 };
+
+function Heart({ filled }: { filled: boolean }) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+    </svg>
+  );
+}
 
 export default function TrackList({
   tracks,
@@ -24,6 +43,8 @@ export default function TrackList({
   onRemove,
   playlists,
   onTogglePlaylist,
+  likedIds,
+  onToggleLike,
   emptyText = "Nu am găsit nicio piesă.",
 }: Props) {
   const [openMenu, setOpenMenu] = useState<number | null>(null);
@@ -53,6 +74,7 @@ export default function TrackList({
     <div className="spotify-tracks-list">
       {tracks.map((t, index) => {
         const isSelected = currentId === t.id;
+        const liked = likedIds?.has(t.id) ?? false;
         return (
           <div
             key={t.id}
@@ -64,10 +86,7 @@ export default function TrackList({
           >
             <div className="spotify-track-info">
               <span className="spotify-track-index">{isSelected && isPlaying ? "▶" : index + 1}</span>
-              
-              {/* Coperta piesei integrată aici */}
               <Cover track={t} />
-
               <div>
                 <div className="spotify-track-name">{t.title}</div>
                 <div className="spotify-track-artist">{t.artist ?? "Artist Necunoscut"}</div>
@@ -75,6 +94,16 @@ export default function TrackList({
             </div>
 
             <div className="track-actions" onClick={(e) => e.stopPropagation()}>
+              {onToggleLike && (
+                <button
+                  className={`track-like-btn ${liked ? "liked" : ""}`}
+                  title={liked ? "Elimină din Piese apreciate" : "Adaugă la Piese apreciate"}
+                  onClick={() => onToggleLike(t)}
+                >
+                  <Heart filled={liked} />
+                </button>
+              )}
+
               {playlists && onTogglePlaylist && (
                 <>
                   <button
@@ -88,7 +117,7 @@ export default function TrackList({
                     <div className="track-menu">
                       <div className="track-menu-title">Adaugă în playlist</div>
                       {playlists.length === 0 && (
-                        <div className="track-menu-empty">Creează întâi un playlist în tab-ul Playlisturi.</div>
+                        <div className="track-menu-empty">Creează întâi un playlist în Biblioteca ta.</div>
                       )}
                       {playlists.map((p) => {
                         const inList = p.tracks.some((x) => x.id === t.id);

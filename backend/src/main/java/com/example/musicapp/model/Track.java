@@ -10,9 +10,9 @@ import lombok.Setter;
 @Table(name = "tracks")
 @Getter
 @Setter
-@NoArgsConstructor  // se aplica intregii clase
-
+@NoArgsConstructor
 public class Track {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -27,4 +27,7 @@ public class Track {
     private String filePath;
 
     private String coverPath;
+
+    // Boolean (cu B mare): piesele vechi au NULL în coloana nouă, iar NULL înseamnă "neapreciată"
+    private Boolean liked = false;
 }

@@ -5,6 +5,7 @@ export type Track = {
   durationSeconds: number | null;
   filePath: string | null;
   coverPath: string | null;
+  liked: boolean | null;
 };
 
 export type Playlist = {
