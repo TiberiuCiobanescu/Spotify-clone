@@ -3,6 +3,7 @@ package com.example.musicapp.controller;
 import com.example.musicapp.model.Track;
 import com.example.musicapp.repository.PlaylistRepository;
 import com.example.musicapp.repository.TrackRepository;
+import com.example.musicapp.util.Mp3Reader;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -17,8 +18,11 @@ import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -47,6 +51,68 @@ public class TrackController {
         return trackRepository.save(track);
     }
 
+    // ---------- Citirea informațiilor din MP3 ----------
+
+    // Folosit de formular: citește titlul, artistul și durata înainte să creezi piesa
+    @PostMapping("/analyze")
+    public ResponseEntity<Map<String, Object>> analyze(@RequestParam("file") MultipartFile file) throws IOException {
+        if (file.isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+        Path tmp = Files.createTempFile("analyze-", ".mp3");
+        try {
+            Files.copy(file.getInputStream(), tmp, StandardCopyOption.REPLACE_EXISTING);
+            Mp3Reader.Info info = Mp3Reader.read(tmp);
+
+            Map<String, Object> body = new HashMap<>();
+            body.put("title", info.title());
+            body.put("artist", info.artist());
+            body.put("durationSeconds", info.durationSeconds());
+            body.put("hasCover", info.cover() != null && info.cover().length > 0);
+            return ResponseEntity.ok(body);
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+    }
+
+    // O singură dată, pentru piesele deja încărcate: completează durata și coperta din MP3
+    @GetMapping("/refresh-metadata")
+    public Map<String, Integer> refreshMetadata() {
+        int updated = 0;
+        for (Track track : trackRepository.findAll()) {
+            if (track.getFilePath() == null) continue;
+            Path file = Paths.get("uploads").resolve(track.getFilePath());
+            if (!Files.exists(file)) continue;
+            if (track.getDurationSeconds() != null && track.getCoverPath() != null) continue;
+
+            Mp3Reader.Info info = Mp3Reader.read(file);
+            boolean changed = false;
+
+            if (track.getDurationSeconds() == null && info.durationSeconds() != null) {
+                track.setDurationSeconds(info.durationSeconds());
+                changed = true;
+            }
+            if (track.getCoverPath() == null) {
+                try {
+                    String cover = saveEmbeddedCover(info.cover(), info.coverMime());
+                    if (cover != null) {
+                        track.setCoverPath(cover);
+                        changed = true;
+                    }
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
+            }
+            if (changed) {
+                trackRepository.save(track);
+                updated++;
+            }
+        }
+        return Map.of("updated", updated);
+    }
+
+    // ---------- Fișierul audio ----------
+
     @PostMapping("/{id}/upload")
     public ResponseEntity<Track> upload(@PathVariable Long id, @RequestParam("file") MultipartFile file)
             throws IOException {
@@ -61,9 +127,21 @@ public class TrackController {
         Files.createDirectories(dir);
 
         String filename = UUID.randomUUID() + ".mp3";
-        Files.copy(file.getInputStream(), dir.resolve(filename));
-
+        Path saved = dir.resolve(filename);
+        Files.copy(file.getInputStream(), saved);
         track.setFilePath(filename);
+
+        // Completăm automat ce lipsește, din etichetele MP3-ului
+        Mp3Reader.Info info = Mp3Reader.read(saved);
+        if (track.getDurationSeconds() == null && info.durationSeconds() != null) {
+            track.setDurationSeconds(info.durationSeconds());
+        }
+        if (track.getCoverPath() == null) {
+            String cover = saveEmbeddedCover(info.cover(), info.coverMime());
+            if (cover != null) {
+                track.setCoverPath(cover);
+            }
+        }
         return ResponseEntity.ok(trackRepository.save(track));
     }
 
@@ -122,6 +200,17 @@ public class TrackController {
                 .contentType(MediaType.parseMediaType(coverMime(track.getCoverPath())))
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(30)))
                 .body(resource);
+    }
+
+    // Salvează poza găsită în MP3 și întoarce numele fișierului (sau null dacă nu e nicio poză)
+    private String saveEmbeddedCover(byte[] data, String mime) throws IOException {
+        if (data == null || data.length == 0) return null;
+        String ext = mime != null && mime.toLowerCase().contains("png") ? ".png" : ".jpg";
+        Path dir = Paths.get("uploads", "covers");
+        Files.createDirectories(dir);
+        String filename = UUID.randomUUID() + ext;
+        Files.write(dir.resolve(filename), data);
+        return filename;
     }
 
     private static String coverExtension(String contentType) {

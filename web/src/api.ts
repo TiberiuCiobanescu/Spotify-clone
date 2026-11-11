@@ -6,6 +6,10 @@ const PLAYLISTS = `${BASE}/playlists`;
 
 export const streamUrl = (id: number) => `${API}/${id}/stream`;
 
+// Adresa pozei de copertă (sau null dacă piesa nu are). ?v= forțează reîncărcarea când se schimbă poza.
+export const coverUrl = (t: Track) =>
+  t.coverPath ? `${API}/${t.id}/cover?v=${encodeURIComponent(t.coverPath)}` : null;
+
 /* ---------- Piese ---------- */
 
 export async function getTracks(): Promise<Track[]> {
@@ -14,18 +18,38 @@ export async function getTracks(): Promise<Track[]> {
   return res.json();
 }
 
-// Creează piesa (fișa), apoi încarcă fișierul MP3 (cartea).
+export type Mp3Info = {
+  title: string | null;
+  artist: string | null;
+  durationSeconds: number | null;
+  hasCover: boolean;
+};
+
+// Citește titlul, artistul și durata din fișierul MP3, înainte de încărcare
+export async function analyzeMp3(file: File): Promise<Mp3Info | null> {
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch(`${API}/analyze`, { method: "POST", body: formData });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+// Creează piesa (fișa), apoi încarcă fișierul MP3 (cartea) și, opțional, poza.
 // Returnează un mesaj de eroare, sau null dacă totul a mers.
 export async function addTrack(
   title: string,
   artist: string,
   file: File,
-  cover?: File | null
+  cover?: File | null,
+  durationSeconds?: number | null
 ): Promise<string | null> {
   const createRes = await fetch(API, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title, artist }),
+    body: JSON.stringify({ title, artist, durationSeconds: durationSeconds ?? null }),
   });
   if (!createRes.ok) return "Eroare la crearea piesei.";
 
@@ -52,13 +76,15 @@ export async function addTrack(
   return null;
 }
 
-// Adresa pozei de copertă (sau null dacă piesa nu are). ?v= forțează reîncărcarea când se schimbă poza.
-export const coverUrl = (t: Track) =>
-  t.coverPath ? `${API}/${t.id}/cover?v=${encodeURIComponent(t.coverPath)}` : null;
-
 export async function deleteTrack(id: number): Promise<boolean> {
   const res = await fetch(`${API}/${id}`, { method: "DELETE" });
   return res.ok;
+}
+
+// Marchează sau demarchează o piesă ca apreciată; întoarce piesa actualizată
+export async function setLiked(id: number, liked: boolean): Promise<Track | null> {
+  const res = await fetch(`${API}/${id}/like?liked=${liked}`, { method: "PUT" });
+  return res.ok ? res.json() : null;
 }
 
 /* ---------- Playlisturi ---------- */
@@ -91,10 +117,4 @@ export async function addToPlaylist(playlistId: number, trackId: number): Promis
 export async function removeFromPlaylist(playlistId: number, trackId: number): Promise<boolean> {
   const res = await fetch(`${PLAYLISTS}/${playlistId}/tracks/${trackId}`, { method: "DELETE" });
   return res.ok;
-}
-
-// Marchează sau demarchează o piesă ca apreciată; întoarce piesa actualizată
-export async function setLiked(id: number, liked: boolean): Promise<Track | null> {
-  const res = await fetch(`${API}/${id}/like?liked=${liked}`, { method: "PUT" });
-  return res.ok ? res.json() : null;
 }

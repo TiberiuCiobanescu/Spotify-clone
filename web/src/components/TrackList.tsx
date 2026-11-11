@@ -17,6 +17,9 @@ type Props = {
   emptyText?: string;
 };
 
+const formatDuration = (s: number | null) =>
+  s == null ? "" : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
 function Heart({ filled }: { filled: boolean }) {
   return (
     <svg
@@ -94,6 +97,8 @@ export default function TrackList({
             </div>
 
             <div className="track-actions" onClick={(e) => e.stopPropagation()}>
+              <span className="track-duration">{formatDuration(t.durationSeconds)}</span>
+
               {onToggleLike && (
                 <button
                   className={`track-like-btn ${liked ? "liked" : ""}`}
