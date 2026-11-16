@@ -51,6 +51,22 @@ public class TrackController {
         return trackRepository.save(track);
     }
 
+    // ---------- Editare (titlu și artist) ----------
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Track> update(@PathVariable Long id, @RequestBody Track body) {
+        Track track = trackRepository.findById(id).orElse(null);
+        if (track == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (body.getTitle() == null || body.getTitle().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        track.setTitle(body.getTitle().trim());
+        track.setArtist(body.getArtist() == null || body.getArtist().isBlank() ? null : body.getArtist().trim());
+        return ResponseEntity.ok(trackRepository.save(track));
+    }
+
     // ---------- Citirea informațiilor din MP3 ----------
 
     // Folosit de formular: citește titlul, artistul și durata înainte să creezi piesa

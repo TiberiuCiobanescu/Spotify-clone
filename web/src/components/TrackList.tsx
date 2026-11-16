@@ -8,6 +8,7 @@ type Props = {
   currentId: number | null;
   isPlaying: boolean;
   onSelect: (track: Track) => void;
+  onEdit?: (track: Track) => void; // deschide fereastra de editare
   onDelete?: (id: number) => void; // șterge piesa definitiv
   onRemove?: (id: number) => void; // scoate piesa dintr-un playlist
   playlists?: Playlist[];
@@ -42,6 +43,7 @@ export default function TrackList({
   currentId,
   isPlaying,
   onSelect,
+  onEdit,
   onDelete,
   onRemove,
   playlists,
@@ -98,6 +100,24 @@ export default function TrackList({
 
             <div className="track-actions" onClick={(e) => e.stopPropagation()}>
               <span className="track-duration">{formatDuration(t.durationSeconds)}</span>
+
+              {onEdit && (
+                <button className="track-menu-btn" title="Editează piesa" onClick={() => onEdit(t)}>
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                  </svg>
+                </button>
+              )}
 
               {onToggleLike && (
                 <button

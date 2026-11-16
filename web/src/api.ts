@@ -118,3 +118,23 @@ export async function removeFromPlaylist(playlistId: number, trackId: number): P
   const res = await fetch(`${PLAYLISTS}/${playlistId}/tracks/${trackId}`, { method: "DELETE" });
   return res.ok;
 }
+
+/* ---------- Editare ---------- */
+
+// Schimbă titlul și artistul; întoarce piesa actualizată
+export async function updateTrack(id: number, title: string, artist: string): Promise<Track | null> {
+  const res = await fetch(`${API}/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, artist }),
+  });
+  return res.ok ? res.json() : null;
+}
+
+// Înlocuiește poza de copertă; întoarce piesa actualizată
+export async function uploadCover(id: number, file: File): Promise<Track | null> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch(`${API}/${id}/cover`, { method: "POST", body: formData });
+  return res.ok ? res.json() : null;
+}

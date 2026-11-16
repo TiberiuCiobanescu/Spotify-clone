@@ -12,12 +12,15 @@ import {
   addToPlaylist,
   removeFromPlaylist,
   setLiked,
+  updateTrack,
+  uploadCover,
 } from "./api";
 import TrackList from "./components/TrackList";
 import Player, { type RepeatMode } from "./components/Player";
 import AddTrackForm from "./components/AddTrackForm";
 import PlaylistsView from "./components/PlaylistsView";
 import NowPlaying from "./components/NowPlaying";
+import EditTrackModal from "./components/EditTrackModal";
 import "./layout.css";
 import "./accent.css";
 import { getAccent } from "./colors";
@@ -39,6 +42,7 @@ function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
   const [searchTerm, setSearchTerm] = useState("");
+  const [editing, setEditing] = useState<Track | null>(null);
   const [showSplash, setShowSplash] = useState(true);
   const hideSplash = useCallback(() => setShowSplash(false), []);
 
@@ -188,6 +192,26 @@ function App() {
     );
   };
 
+  // Salvează modificările din fereastra de editare (titlu, artist, poză)
+  const handleEditSave = async (id: number, title: string, artist: string, cover: File | null) => {
+    const updated = await updateTrack(id, title, artist);
+    if (!updated) {
+      toast("Nu am putut salva modificările.");
+      return false;
+    }
+    let result = updated;
+    if (cover) {
+      const withCover = await uploadCover(id, cover);
+      if (withCover) result = withCover;
+      else toast("Titlul s-a salvat, dar poza nu s-a încărcat.");
+    }
+    setTracks((prev) => prev.map((t) => (t.id === result.id ? result : t)));
+    if (current?.id === result.id) setCurrent(result);
+    loadPlaylists(); // playlisturile păstrează o copie a piesei
+    toast("Modificările au fost salvate", "success");
+    return true;
+  };
+
   const handleCreatePlaylist = async (name: string) => {
     if (!(await createPlaylist(name))) toast("Nu am putut crea playlistul.");
     loadPlaylists();
@@ -282,6 +306,7 @@ function App() {
                 onSelect={jumpTo}
                 likedIds={likedIds}
                 onToggleLike={handleToggleLike}
+                onEdit={setEditing}
                 onDelete={handleDelete}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}
@@ -302,6 +327,7 @@ function App() {
                 onSelect={jumpTo}
                 likedIds={likedIds}
                 onToggleLike={handleToggleLike}
+                onEdit={setEditing}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}
                 emptyText="Încă nu ai apreciat nicio piesă. Apasă ♡ pe o piesă ca să o găsești aici."
@@ -326,6 +352,7 @@ function App() {
                 onSelect={jumpTo}
                 likedIds={likedIds}
                 onToggleLike={handleToggleLike}
+                onEdit={setEditing}
                 onDelete={handleDelete}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}
@@ -342,6 +369,15 @@ function App() {
         upcoming={upcoming}
         onSelect={jumpTo}
       />
+
+      {editing && (
+        <EditTrackModal
+          key={editing.id}
+          track={editing}
+          onClose={() => setEditing(null)}
+          onSave={(title, artist, cover) => handleEditSave(editing.id, title, artist, cover)}
+        />
+      )}
 
       {current && (
         <Player

@@ -1,0 +1,118 @@
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    animation: modal-fade 0.2s ease;
+}
+
+.modal-card {
+    width: min(460px, calc(100% - 32px));
+    padding: 26px;
+    border-radius: 20px;
+    background: rgba(24, 24, 29, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.9);
+    animation: modal-pop 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.modal-title {
+    margin: 0 0 20px;
+    font-size: 22px;
+    font-weight: 800;
+    color: #f4f4f5;
+}
+
+.modal-cover-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.modal-card .edit-cover {
+    width: 120px;
+    height: 120px;
+    border-radius: 14px;
+    object-fit: cover;
+    font-size: 44px;
+}
+
+.modal-file-btn {
+    padding: 9px 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #f4f4f5;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.modal-file-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.modal-label {
+    display: block;
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: #8b8b93;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.modal-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #f4f4f5;
+    background: rgba(255, 255, 255, 0.08);
+    transition: transform 0.15s, background-color 0.2s;
+}
+
+.modal-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.14);
+    transform: scale(1.03);
+}
+
+.modal-btn.primary {
+    color: #000;
+    background: var(--accent, #1ed760);
+}
+
+.modal-btn.primary:hover:not(:disabled) {
+    background: var(--accent, #1ed760);
+    filter: brightness(1.1);
+}
+
+.modal-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@keyframes modal-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes modal-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.93) translateY(8px);
+    }
+}
