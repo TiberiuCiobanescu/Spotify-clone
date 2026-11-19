@@ -28,9 +28,10 @@ public class Track {
 
     private String coverPath;
 
-    // Boolean (cu B mare): piesele vechi au NULL în coloana nouă, iar NULL înseamnă "neapreciată"
-    private Boolean liked = false;
-
-    // Username-ul celui care a încărcat piesa; doar el o poate edita sau șterge
     private String owner;
+
+    // Nu se salvează în tabelul tracks: se calculează la fiecare cerere,
+    // în funcție de utilizatorul care o face (vezi TrackLike).
+    @Transient
+    private Boolean liked = false;
 }

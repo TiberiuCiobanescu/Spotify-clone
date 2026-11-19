@@ -1,7 +1,9 @@
 package com.example.musicapp.controller;
 
 import com.example.musicapp.model.Track;
+import com.example.musicapp.model.TrackLike;
 import com.example.musicapp.repository.PlaylistRepository;
+import com.example.musicapp.repository.TrackLikeRepository;
 import com.example.musicapp.repository.TrackRepository;
 import com.example.musicapp.util.Mp3Reader;
 import jakarta.validation.Valid;
@@ -25,58 +27,87 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/tracks")
 public class TrackController {
     private final TrackRepository trackRepository;
     private final PlaylistRepository playlistRepository;
+    private final TrackLikeRepository trackLikeRepository;
 
-    public TrackController(TrackRepository trackRepository, PlaylistRepository playlistRepository) {
+    public TrackController(TrackRepository trackRepository,
+                           PlaylistRepository playlistRepository,
+                           TrackLikeRepository trackLikeRepository) {
         this.trackRepository = trackRepository;
         this.playlistRepository = playlistRepository;
+        this.trackLikeRepository = trackLikeRepository;
     }
 
-    // Doar proprietarul piesei are voie să o modifice
+    // ---------- Ajutoare ----------
+
+    private static final ResponseEntity<Track> FORBIDDEN = ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+
+    // Doar cel care a postat piesa o poate modifica
     private static boolean isOwner(Track track, Authentication auth) {
-        return auth != null && auth.getName().equals(track.getOwner());
+        return auth != null && track.getOwner() != null && track.getOwner().equals(auth.getName());
     }
+
+    // Completează câmpul "liked" după like-urile utilizatorului curent
+    private Track mark(Track track, Authentication auth) {
+        track.setLiked(trackLikeRepository.existsByUsernameAndTrackId(auth.getName(), track.getId()));
+        return track;
+    }
+
+    private List<Track> markAll(List<Track> tracks, Authentication auth) {
+        Set<Long> likedIds = trackLikeRepository.findByUsername(auth.getName()).stream()
+                .map(TrackLike::getTrackId)
+                .collect(Collectors.toSet());
+        tracks.forEach(t -> t.setLiked(likedIds.contains(t.getId())));
+        return tracks;
+    }
+
+    // ---------- Citire ----------
 
     @GetMapping
-    public List<Track> getAll() {
-        return trackRepository.findAll();
+    public List<Track> getAll(Authentication auth) {
+        return markAll(trackRepository.findAll(), auth);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Track> getById(@PathVariable Long id) {
-        return trackRepository.findById(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<Track> getById(@PathVariable Long id, Authentication auth) {
+        return trackRepository.findById(id)
+                .map(t -> ResponseEntity.ok(mark(t, auth)))
+                .orElse(ResponseEntity.notFound().build());
     }
+
+    // ---------- Creare și modificare ----------
 
     @PostMapping
     public Track create(@Valid @RequestBody Track track, Authentication auth) {
         track.setId(null);
-        track.setOwner(auth.getName()); // proprietarul vine din token, nu din ce trimite clientul
-        return trackRepository.save(track);
+        track.setOwner(auth.getName());
+        return mark(trackRepository.save(track), auth);
     }
 
-    // ---------- Editare (titlu și artist) ----------
-
     @PutMapping("/{id}")
-    public ResponseEntity<Track> update(@PathVariable Long id, @RequestBody Track body, Authentication auth) {
+    public ResponseEntity<Track> update(@PathVariable Long id, @RequestBody Track data, Authentication auth) {
         Track track = trackRepository.findById(id).orElse(null);
         if (track == null) {
             return ResponseEntity.notFound().build();
         }
         if (!isOwner(track, auth)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            return FORBIDDEN;
         }
-        if (body.getTitle() == null || body.getTitle().isBlank()) {
+        String title = data.getTitle() == null ? "" : data.getTitle().trim();
+        if (title.isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
-        track.setTitle(body.getTitle().trim());
-        track.setArtist(body.getArtist() == null || body.getArtist().isBlank() ? null : body.getArtist().trim());
-        return ResponseEntity.ok(trackRepository.save(track));
+        track.setTitle(title);
+        track.setArtist(data.getArtist() == null ? null : data.getArtist().trim());
+        return ResponseEntity.ok(mark(trackRepository.save(track), auth));
     }
 
     // ---------- Citirea informațiilor din MP3 ----------
@@ -149,7 +180,7 @@ public class TrackController {
             return ResponseEntity.notFound().build();
         }
         if (!isOwner(track, auth)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            return FORBIDDEN;
         }
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().build();
@@ -173,7 +204,7 @@ public class TrackController {
                 track.setCoverPath(cover);
             }
         }
-        return ResponseEntity.ok(trackRepository.save(track));
+        return ResponseEntity.ok(mark(trackRepository.save(track), auth));
     }
 
     @GetMapping("/{id}/stream")
@@ -202,7 +233,7 @@ public class TrackController {
             return ResponseEntity.notFound().build();
         }
         if (!isOwner(track, auth)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            return FORBIDDEN;
         }
         String ext = coverExtension(file.getContentType());
         if (file.isEmpty() || ext == null) {
@@ -216,7 +247,7 @@ public class TrackController {
 
         deleteCoverFile(track); // scoatem coperta veche, dacă exista
         track.setCoverPath(filename);
-        return ResponseEntity.ok(trackRepository.save(track));
+        return ResponseEntity.ok(mark(trackRepository.save(track), auth));
     }
 
     @GetMapping("/{id}/cover")
@@ -272,16 +303,24 @@ public class TrackController {
         }
     }
 
-    // ---------- Piese apreciate ----------
+    // ---------- Piese apreciate (pe utilizator) ----------
 
     @PutMapping("/{id}/like")
-    public ResponseEntity<Track> setLiked(@PathVariable Long id, @RequestParam boolean liked) {
+    public ResponseEntity<Track> setLiked(@PathVariable Long id, @RequestParam boolean liked,
+                                          Authentication auth) {
         Track track = trackRepository.findById(id).orElse(null);
         if (track == null) {
             return ResponseEntity.notFound().build();
         }
+        String user = auth.getName();
+        boolean alreadyLiked = trackLikeRepository.existsByUsernameAndTrackId(user, id);
+        if (liked && !alreadyLiked) {
+            trackLikeRepository.save(new TrackLike(user, id));
+        } else if (!liked && alreadyLiked) {
+            trackLikeRepository.deleteByUsernameAndTrackId(user, id);
+        }
         track.setLiked(liked);
-        return ResponseEntity.ok(trackRepository.save(track));
+        return ResponseEntity.ok(track);
     }
 
     // ---------- Ștergere ----------
@@ -296,8 +335,9 @@ public class TrackController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
 
-        // Întâi baza de date: scoatem piesa din playlisturi, apoi o ștergem
+        // Întâi baza de date: scoatem piesa din playlisturi și like-uri, apoi o ștergem
         playlistRepository.removeTrackFromAll(id);
+        trackLikeRepository.deleteByTrackId(id);
         trackRepository.deleteById(id);
 
         // Abia apoi fișierele de pe disc
