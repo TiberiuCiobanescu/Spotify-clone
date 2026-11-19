@@ -332,6 +332,7 @@ function App() {
                 currentId={current?.id ?? null}
                 isPlaying={isPlaying}
                 onSelect={jumpTo}
+                currentUser={user}
                 likedIds={likedIds}
                 onToggleLike={handleToggleLike}
                 onRemove={handleRemoveFromPlaylist}
@@ -349,8 +350,10 @@ function App() {
                 currentId={current?.id ?? null}
                 isPlaying={isPlaying}
                 onSelect={jumpTo}
+                currentUser={user}
                 likedIds={likedIds}
                 onToggleLike={handleToggleLike}
+                onEdit={setEditing}
                 onDelete={handleDelete}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}
@@ -369,8 +372,10 @@ function App() {
                 currentId={current?.id ?? null}
                 isPlaying={isPlaying}
                 onSelect={jumpTo}
+                currentUser={user}
                 likedIds={likedIds}
                 onToggleLike={handleToggleLike}
+                onEdit={setEditing}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}
                 emptyText="Încă nu ai apreciat nicio piesă. Apasă ♡ pe o piesă ca să o găsești aici."
@@ -393,8 +398,10 @@ function App() {
                 currentId={current?.id ?? null}
                 isPlaying={isPlaying}
                 onSelect={jumpTo}
+                currentUser={user}
                 likedIds={likedIds}
                 onToggleLike={handleToggleLike}
+                onEdit={setEditing}
                 onDelete={handleDelete}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}

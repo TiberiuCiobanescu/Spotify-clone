@@ -8,6 +8,7 @@ type Props = {
   currentId: number | null;
   isPlaying: boolean;
   onSelect: (track: Track) => void;
+  currentUser?: string | null; // userul logat: doar piesele lui pot fi editate sau șterse
   onEdit?: (track: Track) => void; // deschide fereastra de editare
   onDelete?: (id: number) => void; // șterge piesa definitiv
   onRemove?: (id: number) => void; // scoate piesa dintr-un playlist
@@ -43,6 +44,7 @@ export default function TrackList({
   currentId,
   isPlaying,
   onSelect,
+  currentUser,
   onEdit,
   onDelete,
   onRemove,
@@ -80,6 +82,7 @@ export default function TrackList({
       {tracks.map((t, index) => {
         const isSelected = currentId === t.id;
         const liked = likedIds?.has(t.id) ?? false;
+        const mine = !!currentUser && t.owner === currentUser; // doar proprietarul poate edita/șterge
         return (
           <div
             key={t.id}
@@ -101,7 +104,7 @@ export default function TrackList({
             <div className="track-actions" onClick={(e) => e.stopPropagation()}>
               <span className="track-duration">{formatDuration(t.durationSeconds)}</span>
 
-              {onEdit && (
+              {onEdit && mine && (
                 <button className="track-menu-btn" title="Editează piesa" onClick={() => onEdit(t)}>
                   <svg
                     width="17"
@@ -172,7 +175,7 @@ export default function TrackList({
                 </button>
               )}
 
-              {onDelete && (
+              {onDelete && mine && (
                 <button
                   onClick={() => onDelete(t.id)}
                   title="Șterge piesa"

@@ -6,6 +6,7 @@ export type Track = {
   filePath: string | null;
   coverPath: string | null;
   liked: boolean | null;
+  owner: string | null;
 };
 
 export type Playlist = {
