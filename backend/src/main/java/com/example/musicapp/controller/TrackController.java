@@ -8,8 +8,10 @@ import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -36,6 +38,11 @@ public class TrackController {
         this.playlistRepository = playlistRepository;
     }
 
+    // Doar proprietarul piesei are voie să o modifice
+    private static boolean isOwner(Track track, Authentication auth) {
+        return auth != null && auth.getName().equals(track.getOwner());
+    }
+
     @GetMapping
     public List<Track> getAll() {
         return trackRepository.findAll();
@@ -47,17 +54,22 @@ public class TrackController {
     }
 
     @PostMapping
-    public Track create(@Valid @RequestBody Track track) {
+    public Track create(@Valid @RequestBody Track track, Authentication auth) {
+        track.setId(null);
+        track.setOwner(auth.getName()); // proprietarul vine din token, nu din ce trimite clientul
         return trackRepository.save(track);
     }
 
     // ---------- Editare (titlu și artist) ----------
 
     @PutMapping("/{id}")
-    public ResponseEntity<Track> update(@PathVariable Long id, @RequestBody Track body) {
+    public ResponseEntity<Track> update(@PathVariable Long id, @RequestBody Track body, Authentication auth) {
         Track track = trackRepository.findById(id).orElse(null);
         if (track == null) {
             return ResponseEntity.notFound().build();
+        }
+        if (!isOwner(track, auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         if (body.getTitle() == null || body.getTitle().isBlank()) {
             return ResponseEntity.badRequest().build();
@@ -130,11 +142,14 @@ public class TrackController {
     // ---------- Fișierul audio ----------
 
     @PostMapping("/{id}/upload")
-    public ResponseEntity<Track> upload(@PathVariable Long id, @RequestParam("file") MultipartFile file)
-            throws IOException {
+    public ResponseEntity<Track> upload(@PathVariable Long id, @RequestParam("file") MultipartFile file,
+                                        Authentication auth) throws IOException {
         Track track = trackRepository.findById(id).orElse(null);
         if (track == null) {
             return ResponseEntity.notFound().build();
+        }
+        if (!isOwner(track, auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().build();
@@ -180,11 +195,14 @@ public class TrackController {
     // ---------- Coperta piesei ----------
 
     @PostMapping("/{id}/cover")
-    public ResponseEntity<Track> uploadCover(@PathVariable Long id, @RequestParam("file") MultipartFile file)
-            throws IOException {
+    public ResponseEntity<Track> uploadCover(@PathVariable Long id, @RequestParam("file") MultipartFile file,
+                                             Authentication auth) throws IOException {
         Track track = trackRepository.findById(id).orElse(null);
         if (track == null) {
             return ResponseEntity.notFound().build();
+        }
+        if (!isOwner(track, auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         String ext = coverExtension(file.getContentType());
         if (file.isEmpty() || ext == null) {
@@ -269,10 +287,13 @@ public class TrackController {
     // ---------- Ștergere ----------
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    public ResponseEntity<Void> delete(@PathVariable Long id, Authentication auth) {
         Track track = trackRepository.findById(id).orElse(null);
         if (track == null) {
             return ResponseEntity.notFound().build();
+        }
+        if (!isOwner(track, auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
 
         // Întâi baza de date: scoatem piesa din playlisturi, apoi o ștergem

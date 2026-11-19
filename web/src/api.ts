@@ -4,16 +4,71 @@ const BASE = "http://localhost:8080/api";
 const API = `${BASE}/tracks`;
 const PLAYLISTS = `${BASE}/playlists`;
 
+/* ---------- Sesiunea (token + username, păstrate în browser) ---------- */
+
+const TOKEN_KEY = "musicapp_token";
+const USER_KEY = "musicapp_user";
+
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+export const getUsername = () => localStorage.getItem(USER_KEY);
+
+export function saveSession(token: string, username: string) {
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(USER_KEY, username);
+}
+
+export function clearSession() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
+// Ca fetch, dar adaugă tokenul. Dacă serverul răspunde 401, ieșim din cont.
+async function authFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const res = await fetch(url, { ...init, headers });
+  if (res.status === 401) {
+    clearSession();
+    window.dispatchEvent(new Event("auth-expired"));
+  }
+  return res;
+}
+
+/* ---------- Login și înregistrare ---------- */
+
+export type AuthResult = { ok: true; username: string } | { ok: false; error: string };
+
+async function authRequest(path: "login" | "register", username: string, password: string): Promise<AuthResult> {
+  try {
+    const res = await fetch(`${BASE}/auth/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.error ?? "Ceva nu a mers. Încearcă din nou." };
+    saveSession(data.token, data.username);
+    return { ok: true, username: data.username };
+  } catch {
+    return { ok: false, error: "Nu mă pot conecta la server. Rulează backend-ul?" };
+  }
+}
+
+export const login = (username: string, password: string) => authRequest("login", username, password);
+export const register = (username: string, password: string) => authRequest("register", username, password);
+
+/* ---------- Piese ---------- */
+
+// Stream-ul și coperta sunt publice pe server (<audio> și <img> nu pot trimite header-e)
 export const streamUrl = (id: number) => `${API}/${id}/stream`;
 
 // Adresa pozei de copertă (sau null dacă piesa nu are). ?v= forțează reîncărcarea când se schimbă poza.
 export const coverUrl = (t: Track) =>
   t.coverPath ? `${API}/${t.id}/cover?v=${encodeURIComponent(t.coverPath)}` : null;
 
-/* ---------- Piese ---------- */
-
 export async function getTracks(): Promise<Track[]> {
-  const res = await fetch(API);
+  const res = await authFetch(API);
   if (!res.ok) throw new Error("Nu pot încărca piesele.");
   return res.json();
 }
@@ -30,7 +85,7 @@ export async function analyzeMp3(file: File): Promise<Mp3Info | null> {
   try {
     const formData = new FormData();
     formData.append("file", file);
-    const res = await fetch(`${API}/analyze`, { method: "POST", body: formData });
+    const res = await authFetch(`${API}/analyze`, { method: "POST", body: formData });
     return res.ok ? await res.json() : null;
   } catch {
     return null;
@@ -46,7 +101,7 @@ export async function addTrack(
   cover?: File | null,
   durationSeconds?: number | null
 ): Promise<string | null> {
-  const createRes = await fetch(API, {
+  const createRes = await authFetch(API, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ title, artist, durationSeconds: durationSeconds ?? null }),
@@ -57,7 +112,7 @@ export async function addTrack(
   const formData = new FormData();
   formData.append("file", file);
 
-  const uploadRes = await fetch(`${API}/${created.id}/upload`, {
+  const uploadRes = await authFetch(`${API}/${created.id}/upload`, {
     method: "POST",
     body: formData,
   });
@@ -66,7 +121,7 @@ export async function addTrack(
   if (cover) {
     const coverData = new FormData();
     coverData.append("file", cover);
-    const coverRes = await fetch(`${API}/${created.id}/cover`, {
+    const coverRes = await authFetch(`${API}/${created.id}/cover`, {
       method: "POST",
       body: coverData,
     });
@@ -77,53 +132,19 @@ export async function addTrack(
 }
 
 export async function deleteTrack(id: number): Promise<boolean> {
-  const res = await fetch(`${API}/${id}`, { method: "DELETE" });
+  const res = await authFetch(`${API}/${id}`, { method: "DELETE" });
   return res.ok;
 }
 
 // Marchează sau demarchează o piesă ca apreciată; întoarce piesa actualizată
 export async function setLiked(id: number, liked: boolean): Promise<Track | null> {
-  const res = await fetch(`${API}/${id}/like?liked=${liked}`, { method: "PUT" });
+  const res = await authFetch(`${API}/${id}/like?liked=${liked}`, { method: "PUT" });
   return res.ok ? res.json() : null;
 }
 
-/* ---------- Playlisturi ---------- */
-
-export async function getPlaylists(): Promise<Playlist[]> {
-  const res = await fetch(PLAYLISTS);
-  if (!res.ok) throw new Error("Nu pot încărca playlisturile.");
-  return res.json();
-}
-
-export async function createPlaylist(name: string): Promise<boolean> {
-  const res = await fetch(PLAYLISTS, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name }),
-  });
-  return res.ok;
-}
-
-export async function deletePlaylist(id: number): Promise<boolean> {
-  const res = await fetch(`${PLAYLISTS}/${id}`, { method: "DELETE" });
-  return res.ok;
-}
-
-export async function addToPlaylist(playlistId: number, trackId: number): Promise<boolean> {
-  const res = await fetch(`${PLAYLISTS}/${playlistId}/tracks/${trackId}`, { method: "POST" });
-  return res.ok;
-}
-
-export async function removeFromPlaylist(playlistId: number, trackId: number): Promise<boolean> {
-  const res = await fetch(`${PLAYLISTS}/${playlistId}/tracks/${trackId}`, { method: "DELETE" });
-  return res.ok;
-}
-
-/* ---------- Editare ---------- */
-
 // Schimbă titlul și artistul; întoarce piesa actualizată
 export async function updateTrack(id: number, title: string, artist: string): Promise<Track | null> {
-  const res = await fetch(`${API}/${id}`, {
+  const res = await authFetch(`${API}/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ title, artist }),
@@ -135,6 +156,38 @@ export async function updateTrack(id: number, title: string, artist: string): Pr
 export async function uploadCover(id: number, file: File): Promise<Track | null> {
   const formData = new FormData();
   formData.append("file", file);
-  const res = await fetch(`${API}/${id}/cover`, { method: "POST", body: formData });
+  const res = await authFetch(`${API}/${id}/cover`, { method: "POST", body: formData });
   return res.ok ? res.json() : null;
+}
+
+/* ---------- Playlisturi ---------- */
+
+export async function getPlaylists(): Promise<Playlist[]> {
+  const res = await authFetch(PLAYLISTS);
+  if (!res.ok) throw new Error("Nu pot încărca playlisturile.");
+  return res.json();
+}
+
+export async function createPlaylist(name: string): Promise<boolean> {
+  const res = await authFetch(PLAYLISTS, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  return res.ok;
+}
+
+export async function deletePlaylist(id: number): Promise<boolean> {
+  const res = await authFetch(`${PLAYLISTS}/${id}`, { method: "DELETE" });
+  return res.ok;
+}
+
+export async function addToPlaylist(playlistId: number, trackId: number): Promise<boolean> {
+  const res = await authFetch(`${PLAYLISTS}/${playlistId}/tracks/${trackId}`, { method: "POST" });
+  return res.ok;
+}
+
+export async function removeFromPlaylist(playlistId: number, trackId: number): Promise<boolean> {
+  const res = await authFetch(`${PLAYLISTS}/${playlistId}/tracks/${trackId}`, { method: "DELETE" });
+  return res.ok;
 }

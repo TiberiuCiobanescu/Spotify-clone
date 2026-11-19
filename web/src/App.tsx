@@ -14,6 +14,9 @@ import {
   setLiked,
   updateTrack,
   uploadCover,
+  getToken,
+  getUsername,
+  clearSession,
 } from "./api";
 import TrackList from "./components/TrackList";
 import Player, { type RepeatMode } from "./components/Player";
@@ -21,6 +24,7 @@ import AddTrackForm from "./components/AddTrackForm";
 import PlaylistsView from "./components/PlaylistsView";
 import NowPlaying from "./components/NowPlaying";
 import EditTrackModal from "./components/EditTrackModal";
+import AuthPage from "./components/AuthPage";
 import "./layout.css";
 import "./accent.css";
 import { getAccent } from "./colors";
@@ -35,6 +39,7 @@ const greeting = () => {
 };
 
 function App() {
+  const [user, setUser] = useState<string | null>(getToken() ? getUsername() : null);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<number | null>(null);
@@ -71,17 +76,40 @@ function App() {
   const loadTracks = () => {
     getTracks()
       .then(setTracks)
-      .catch(() => toast("Nu mă pot conecta la server. Rulează backend-ul?"));
+      .catch(() => {
+        // Dacă tokenul a expirat, api.ts ne-a scos deja din cont; nu arătăm eroarea de server
+        if (getToken()) toast("Nu mă pot conecta la server. Rulează backend-ul?");
+      });
   };
 
   const loadPlaylists = () => {
     getPlaylists().then(setPlaylists).catch(() => {});
   };
 
+  // Când tokenul expiră (server răspunde 401), ne întoarcem la pagina de login
   useEffect(() => {
+    const onExpired = () => setUser(null);
+    window.addEventListener("auth-expired", onExpired);
+    return () => window.removeEventListener("auth-expired", onExpired);
+  }, []);
+
+  // Încărcăm datele doar când ești autentificat
+  useEffect(() => {
+    if (!user) return;
     loadTracks();
     loadPlaylists();
-  }, []);
+  }, [user]);
+
+  const handleLogout = () => {
+    clearSession();
+    setUser(null);
+    setTracks([]);
+    setPlaylists([]);
+    setCurrent(null);
+    setIsPlaying(false);
+    setSelectedPlaylistId(null);
+    setTab("home");
+  };
 
   const selectedPlaylist = playlists.find((p) => p.id === selectedPlaylistId) ?? null;
 
@@ -241,6 +269,16 @@ function App() {
     loadPlaylists();
   };
 
+  // Nu ești autentificat: arătăm doar pagina de login
+  if (!user) {
+    return (
+      <>
+        {showSplash && <SplashScreen onDone={hideSplash} />}
+        <AuthPage onAuthed={setUser} />
+      </>
+    );
+  }
+
   return (
     <div ref={shellRef} className={`shell ${current ? "has-player" : ""}`}>
       {showSplash && <SplashScreen onDone={hideSplash} />}
@@ -264,6 +302,13 @@ function App() {
 
       <main className="main-view">
         <div className="main-inner">
+          <div className="user-bar">
+            <span className="user-name">{user}</span>
+            <button className="user-logout" onClick={handleLogout}>
+              Ieși din cont
+            </button>
+          </div>
+
           {tab === "add" && (
             <AddTrackForm
               onAdded={() => {
@@ -306,7 +351,6 @@ function App() {
                 onSelect={jumpTo}
                 likedIds={likedIds}
                 onToggleLike={handleToggleLike}
-                onEdit={setEditing}
                 onDelete={handleDelete}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}
@@ -327,7 +371,6 @@ function App() {
                 onSelect={jumpTo}
                 likedIds={likedIds}
                 onToggleLike={handleToggleLike}
-                onEdit={setEditing}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}
                 emptyText="Încă nu ai apreciat nicio piesă. Apasă ♡ pe o piesă ca să o găsești aici."
@@ -352,7 +395,6 @@ function App() {
                 onSelect={jumpTo}
                 likedIds={likedIds}
                 onToggleLike={handleToggleLike}
-                onEdit={setEditing}
                 onDelete={handleDelete}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}

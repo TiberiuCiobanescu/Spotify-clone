@@ -30,4 +30,7 @@ public class Track {
 
     // Boolean (cu B mare): piesele vechi au NULL în coloana nouă, iar NULL înseamnă "neapreciată"
     private Boolean liked = false;
+
+    // Username-ul celui care a încărcat piesa; doar el o poate edita sau șterge
+    private String owner;
 }
