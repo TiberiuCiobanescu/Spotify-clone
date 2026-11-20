@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import "./TrackList.css";
 import type { Playlist, Track } from "../types";
 import Cover from "./Cover";
+import { splitArtists } from "../artists";
 
 type Props = {
   tracks: Track[];
@@ -12,6 +13,7 @@ type Props = {
   onEdit?: (track: Track) => void; // deschide fereastra de editare
   onDelete?: (id: number) => void; // șterge piesa definitiv
   onRemove?: (id: number) => void; // scoate piesa dintr-un playlist
+  onArtistClick?: (name: string) => void; // deschide pagina artistului
   playlists?: Playlist[];
   onTogglePlaylist?: (trackId: number, playlist: Playlist) => void;
   likedIds?: Set<number>;
@@ -48,6 +50,7 @@ export default function TrackList({
   onEdit,
   onDelete,
   onRemove,
+  onArtistClick,
   playlists,
   onTogglePlaylist,
   likedIds,
@@ -77,6 +80,27 @@ export default function TrackList({
     return <p style={{ color: "var(--text)" }}>{emptyText}</p>;
   }
 
+  // Numele artiștilor; sunt link-uri doar dacă primim onArtistClick
+  const renderArtists = (t: Track) => {
+    const names = splitArtists(t.artist);
+    if (names.length === 0) return "Artist Necunoscut";
+    if (!onArtistClick) return t.artist;
+    return names.map((name, i) => (
+      <Fragment key={name}>
+        {i > 0 && ", "}
+        <span
+          className="artist-link"
+          onClick={(e) => {
+            e.stopPropagation(); // nu pornim piesa
+            onArtistClick(name);
+          }}
+        >
+          {name}
+        </span>
+      </Fragment>
+    ));
+  };
+
   return (
     <div className="spotify-tracks-list">
       {tracks.map((t, index) => {
@@ -97,7 +121,7 @@ export default function TrackList({
               <Cover track={t} />
               <div>
                 <div className="spotify-track-name">{t.title}</div>
-                <div className="spotify-track-artist">{t.artist ?? "Artist Necunoscut"}</div>
+                <div className="spotify-track-artist">{renderArtists(t)}</div>
               </div>
             </div>
 

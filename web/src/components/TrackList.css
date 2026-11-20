@@ -122,3 +122,12 @@
         transform: scale(1);
     }
 }
+
+.artist-link {
+    cursor: pointer;
+}
+
+.artist-link:hover {
+    color: #fff;
+    text-decoration: underline;
+}

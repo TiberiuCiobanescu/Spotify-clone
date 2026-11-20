@@ -25,6 +25,8 @@ import PlaylistsView from "./components/PlaylistsView";
 import NowPlaying from "./components/NowPlaying";
 import EditTrackModal from "./components/EditTrackModal";
 import AuthPage from "./components/AuthPage";
+import ArtistPage from "./components/ArtistPage";
+import { trackHasArtist } from "./artists";
 import "./layout.css";
 import "./accent.css";
 import { getAccent } from "./colors";
@@ -43,6 +45,7 @@ function App() {
   const [tracks, setTracks] = useState<Track[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<number | null>(null);
+  const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [current, setCurrent] = useState<Track | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
@@ -108,6 +111,7 @@ function App() {
     setCurrent(null);
     setIsPlaying(false);
     setSelectedPlaylistId(null);
+    setSelectedArtist(null);
     setTab("home");
   };
 
@@ -119,7 +123,9 @@ function App() {
   // Lista afișată = coada pe care merg anterior/următor
   const term = searchTerm.toLowerCase();
   let visibleTracks: Track[] = tracks;
-  if (tab === "search") {
+  if (selectedArtist) {
+    visibleTracks = tracks.filter((t) => trackHasArtist(t, selectedArtist));
+  } else if (tab === "search") {
     visibleTracks = tracks.filter(
       (t) =>
         t.title.toLowerCase().includes(term) ||
@@ -279,6 +285,8 @@ function App() {
     );
   }
 
+  const showArtist = selectedArtist !== null;
+
   return (
     <div ref={shellRef} className={`shell ${current ? "has-player" : ""}`}>
       {showSplash && <SplashScreen onDone={hideSplash} />}
@@ -287,12 +295,14 @@ function App() {
       <Sidebar
         tab={tab}
         onChange={(t) => {
+          setSelectedArtist(null);
           setTab(t);
           if (t === "playlists") setSelectedPlaylistId(null);
         }}
         playlists={playlists}
         selectedPlaylistId={selectedPlaylistId}
         onOpenPlaylist={(id) => {
+          setSelectedArtist(null);
           setSelectedPlaylistId(id);
           setTab("playlists");
         }}
@@ -309,7 +319,32 @@ function App() {
             </button>
           </div>
 
-          {tab === "add" && (
+          {showArtist && (
+            <ArtistPage
+              name={selectedArtist}
+              trackCount={visibleTracks.length}
+              canPlay={playable.length > 0}
+              onBack={() => setSelectedArtist(null)}
+              onPlay={() => playable.length > 0 && jumpTo(playable[0])}
+            >
+              <TrackList
+                tracks={visibleTracks}
+                currentId={current?.id ?? null}
+                isPlaying={isPlaying}
+                onSelect={jumpTo}
+                currentUser={user}
+                likedIds={likedIds}
+                onToggleLike={handleToggleLike}
+                onEdit={setEditing}
+                onDelete={handleDelete}
+                onArtistClick={setSelectedArtist}
+                playlists={playlists}
+                onTogglePlaylist={handleTogglePlaylist}
+              />
+            </ArtistPage>
+          )}
+
+          {!showArtist && tab === "add" && (
             <AddTrackForm
               onAdded={() => {
                 setTab("home");
@@ -318,7 +353,7 @@ function App() {
             />
           )}
 
-          {tab === "playlists" && (
+          {!showArtist && tab === "playlists" && (
             <PlaylistsView
               playlists={playlists}
               selected={selectedPlaylist}
@@ -336,15 +371,16 @@ function App() {
                 likedIds={likedIds}
                 onToggleLike={handleToggleLike}
                 onRemove={handleRemoveFromPlaylist}
+                onArtistClick={setSelectedArtist}
                 emptyText="Playlistul e gol. Adaugă piese cu butonul ＋ din tab-ul Acasă."
               />
             </PlaylistsView>
           )}
 
-          {tab === "home" && (
+          {!showArtist && tab === "home" && (
             <>
               <h1 className="greeting">{greeting()}</h1>
-              <h2 className="section-title">Piesele tale</h2>
+              <h2 className="section-title">Toate piesele</h2>
               <TrackList
                 tracks={visibleTracks}
                 currentId={current?.id ?? null}
@@ -355,13 +391,14 @@ function App() {
                 onToggleLike={handleToggleLike}
                 onEdit={setEditing}
                 onDelete={handleDelete}
+                onArtistClick={setSelectedArtist}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}
               />
             </>
           )}
 
-          {tab === "liked" && (
+          {!showArtist && tab === "liked" && (
             <>
               <h1 className="greeting">Piese apreciate</h1>
               <p className="section-sub">
@@ -376,6 +413,7 @@ function App() {
                 likedIds={likedIds}
                 onToggleLike={handleToggleLike}
                 onEdit={setEditing}
+                onArtistClick={setSelectedArtist}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}
                 emptyText="Încă nu ai apreciat nicio piesă. Apasă ♡ pe o piesă ca să o găsești aici."
@@ -383,7 +421,7 @@ function App() {
             </>
           )}
 
-          {tab === "search" && (
+          {!showArtist && tab === "search" && (
             <>
               <h1 className="greeting">Caută</h1>
               <input
@@ -403,6 +441,7 @@ function App() {
                 onToggleLike={handleToggleLike}
                 onEdit={setEditing}
                 onDelete={handleDelete}
+                onArtistClick={setSelectedArtist}
                 playlists={playlists}
                 onTogglePlaylist={handleTogglePlaylist}
               />

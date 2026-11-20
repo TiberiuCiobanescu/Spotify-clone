@@ -1,5 +1,6 @@
 package com.example.musicapp.controller;
 
+import org.springframework.data.domain.Sort;
 import com.example.musicapp.model.Track;
 import com.example.musicapp.model.TrackLike;
 import com.example.musicapp.repository.PlaylistRepository;
@@ -73,7 +74,7 @@ public class TrackController {
 
     @GetMapping
     public List<Track> getAll(Authentication auth) {
-        return markAll(trackRepository.findAll(), auth);
+        return markAll(trackRepository.findAll(Sort.by("id")), auth);
     }
 
     @GetMapping("/{id}")
