@@ -21,6 +21,7 @@ import {
   getRecent,
 } from "./api";
 import TrackList from "./components/TrackList";
+import TrackListSkeleton from "./components/TrackListSkeleton";
 import Player, { type RepeatMode } from "./components/Player";
 import AddTrackForm from "./components/AddTrackForm";
 import PlaylistsView from "./components/PlaylistsView";
@@ -32,6 +33,7 @@ import RecentRow from "./components/RecentRow";
 import { trackHasArtist } from "./artists";
 import "./layout.css";
 import "./accent.css";
+import "./components/Skeleton.css";
 import { getAccent } from "./colors";
 import Notifications from "./components/Notifications";
 import { toast, confirmDialog } from "./notify";
@@ -46,6 +48,7 @@ const greeting = () => {
 function App() {
   const [user, setUser] = useState<string | null>(getToken() ? getUsername() : null);
   const [tracks, setTracks] = useState<Track[]>([]);
+  const [loadingTracks, setLoadingTracks] = useState(true);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [recent, setRecent] = useState<Track[]>([]);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<number | null>(null);
@@ -86,7 +89,8 @@ function App() {
       .catch(() => {
         // Dacă tokenul a expirat, api.ts ne-a scos deja din cont; nu arătăm eroarea de server
         if (getToken()) toast("Nu mă pot conecta la server. Rulează backend-ul?");
-      });
+      })
+      .finally(() => setLoadingTracks(false));
   };
 
   const loadPlaylists = () => {
@@ -113,6 +117,7 @@ function App() {
   // Încărcăm datele doar când ești autentificat
   useEffect(() => {
     if (!user) return;
+    setLoadingTracks(true);
     loadTracks();
     loadPlaylists();
     loadRecent();
@@ -305,6 +310,13 @@ function App() {
 
   const showArtist = selectedArtist !== null;
 
+  // La schimbarea acestei chei, conținutul paginii apare din nou cu o tranziție
+  const pageKey = showArtist
+    ? `artist-${selectedArtist}`
+    : tab === "playlists"
+      ? `playlists-${selectedPlaylistId ?? "all"}`
+      : tab;
+
   return (
     <div ref={shellRef} className={`shell ${current ? "has-player" : ""}`}>
       {showSplash && <SplashScreen onDone={hideSplash} />}
@@ -337,142 +349,160 @@ function App() {
             </button>
           </div>
 
-          {showArtist && (
-            <ArtistPage
-              name={selectedArtist}
-              trackCount={visibleTracks.length}
-              canPlay={playable.length > 0}
-              onBack={() => setSelectedArtist(null)}
-              onPlay={() => playable.length > 0 && jumpTo(playable[0])}
-            >
-              <TrackList
-                tracks={visibleTracks}
-                currentId={current?.id ?? null}
-                isPlaying={isPlaying}
-                onSelect={jumpTo}
-                currentUser={user}
-                likedIds={likedIds}
-                onToggleLike={handleToggleLike}
-                onEdit={setEditing}
-                onDelete={handleDelete}
-                onArtistClick={setSelectedArtist}
+          <div key={pageKey} className="page-fade">
+            {showArtist && (
+              <ArtistPage
+                name={selectedArtist}
+                trackCount={visibleTracks.length}
+                canPlay={playable.length > 0}
+                onBack={() => setSelectedArtist(null)}
+                onPlay={() => playable.length > 0 && jumpTo(playable[0])}
+              >
+                {loadingTracks ? (
+                  <TrackListSkeleton rows={3} />
+                ) : (
+                  <TrackList
+                    tracks={visibleTracks}
+                    currentId={current?.id ?? null}
+                    isPlaying={isPlaying}
+                    onSelect={jumpTo}
+                    currentUser={user}
+                    likedIds={likedIds}
+                    onToggleLike={handleToggleLike}
+                    onEdit={setEditing}
+                    onDelete={handleDelete}
+                    onArtistClick={setSelectedArtist}
+                    playlists={playlists}
+                    onTogglePlaylist={handleTogglePlaylist}
+                  />
+                )}
+              </ArtistPage>
+            )}
+
+            {!showArtist && tab === "add" && (
+              <AddTrackForm
+                onAdded={() => {
+                  setTab("home");
+                  loadTracks();
+                }}
+              />
+            )}
+
+            {!showArtist && tab === "playlists" && (
+              <PlaylistsView
                 playlists={playlists}
-                onTogglePlaylist={handleTogglePlaylist}
-              />
-            </ArtistPage>
-          )}
+                selected={selectedPlaylist}
+                onOpen={setSelectedPlaylistId}
+                onBack={() => setSelectedPlaylistId(null)}
+                onCreate={handleCreatePlaylist}
+                onDeletePlaylist={handleDeletePlaylist}
+              >
+                <TrackList
+                  tracks={visibleTracks}
+                  currentId={current?.id ?? null}
+                  isPlaying={isPlaying}
+                  onSelect={jumpTo}
+                  currentUser={user}
+                  likedIds={likedIds}
+                  onToggleLike={handleToggleLike}
+                  onRemove={handleRemoveFromPlaylist}
+                  onArtistClick={setSelectedArtist}
+                  emptyText="Playlistul e gol. Adaugă piese cu butonul ＋ din tab-ul Acasă."
+                />
+              </PlaylistsView>
+            )}
 
-          {!showArtist && tab === "add" && (
-            <AddTrackForm
-              onAdded={() => {
-                setTab("home");
-                loadTracks();
-              }}
-            />
-          )}
+            {!showArtist && tab === "home" && (
+              <>
+                <h1 className="greeting">{greeting()}</h1>
 
-          {!showArtist && tab === "playlists" && (
-            <PlaylistsView
-              playlists={playlists}
-              selected={selectedPlaylist}
-              onOpen={setSelectedPlaylistId}
-              onBack={() => setSelectedPlaylistId(null)}
-              onCreate={handleCreatePlaylist}
-              onDeletePlaylist={handleDeletePlaylist}
-            >
-              <TrackList
-                tracks={visibleTracks}
-                currentId={current?.id ?? null}
-                isPlaying={isPlaying}
-                onSelect={jumpTo}
-                currentUser={user}
-                likedIds={likedIds}
-                onToggleLike={handleToggleLike}
-                onRemove={handleRemoveFromPlaylist}
-                onArtistClick={setSelectedArtist}
-                emptyText="Playlistul e gol. Adaugă piese cu butonul ＋ din tab-ul Acasă."
-              />
-            </PlaylistsView>
-          )}
+                {recent.length > 0 && (
+                  <>
+                    <h2 className="section-title">Ascultate recent</h2>
+                    <RecentRow tracks={recent} currentId={current?.id ?? null} onSelect={jumpTo} />
+                  </>
+                )}
 
-          {!showArtist && tab === "home" && (
-            <>
-              <h1 className="greeting">{greeting()}</h1>
+                <h2 className="section-title">Toate piesele</h2>
+                {loadingTracks ? (
+                  <TrackListSkeleton />
+                ) : (
+                  <TrackList
+                    tracks={visibleTracks}
+                    currentId={current?.id ?? null}
+                    isPlaying={isPlaying}
+                    onSelect={jumpTo}
+                    currentUser={user}
+                    likedIds={likedIds}
+                    onToggleLike={handleToggleLike}
+                    onEdit={setEditing}
+                    onDelete={handleDelete}
+                    onArtistClick={setSelectedArtist}
+                    playlists={playlists}
+                    onTogglePlaylist={handleTogglePlaylist}
+                  />
+                )}
+              </>
+            )}
 
-              {recent.length > 0 && (
-                <>
-                  <h2 className="section-title">Ascultate recent</h2>
-                  <RecentRow tracks={recent} currentId={current?.id ?? null} onSelect={jumpTo} />
-                </>
-              )}
+            {!showArtist && tab === "liked" && (
+              <>
+                <h1 className="greeting">Piese apreciate</h1>
+                <p className="section-sub">
+                  {likedIds.size} {likedIds.size === 1 ? "piesă" : "piese"}
+                </p>
+                {loadingTracks ? (
+                  <TrackListSkeleton rows={4} />
+                ) : (
+                  <TrackList
+                    tracks={visibleTracks}
+                    currentId={current?.id ?? null}
+                    isPlaying={isPlaying}
+                    onSelect={jumpTo}
+                    currentUser={user}
+                    likedIds={likedIds}
+                    onToggleLike={handleToggleLike}
+                    onEdit={setEditing}
+                    onArtistClick={setSelectedArtist}
+                    playlists={playlists}
+                    onTogglePlaylist={handleTogglePlaylist}
+                    emptyText="Încă nu ai apreciat nicio piesă. Apasă ♡ pe o piesă ca să o găsești aici."
+                  />
+                )}
+              </>
+            )}
 
-              <h2 className="section-title">Toate piesele</h2>
-              <TrackList
-                tracks={visibleTracks}
-                currentId={current?.id ?? null}
-                isPlaying={isPlaying}
-                onSelect={jumpTo}
-                currentUser={user}
-                likedIds={likedIds}
-                onToggleLike={handleToggleLike}
-                onEdit={setEditing}
-                onDelete={handleDelete}
-                onArtistClick={setSelectedArtist}
-                playlists={playlists}
-                onTogglePlaylist={handleTogglePlaylist}
-              />
-            </>
-          )}
-
-          {!showArtist && tab === "liked" && (
-            <>
-              <h1 className="greeting">Piese apreciate</h1>
-              <p className="section-sub">
-                {likedIds.size} {likedIds.size === 1 ? "piesă" : "piese"}
-              </p>
-              <TrackList
-                tracks={visibleTracks}
-                currentId={current?.id ?? null}
-                isPlaying={isPlaying}
-                onSelect={jumpTo}
-                currentUser={user}
-                likedIds={likedIds}
-                onToggleLike={handleToggleLike}
-                onEdit={setEditing}
-                onArtistClick={setSelectedArtist}
-                playlists={playlists}
-                onTogglePlaylist={handleTogglePlaylist}
-                emptyText="Încă nu ai apreciat nicio piesă. Apasă ♡ pe o piesă ca să o găsești aici."
-              />
-            </>
-          )}
-
-          {!showArtist && tab === "search" && (
-            <>
-              <h1 className="greeting">Caută</h1>
-              <input
-                placeholder="🔍 Caută o piesă sau un artist..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="spotify-input"
-                style={{ marginBottom: "20px" }}
-              />
-              <TrackList
-                tracks={visibleTracks}
-                currentId={current?.id ?? null}
-                isPlaying={isPlaying}
-                onSelect={jumpTo}
-                currentUser={user}
-                likedIds={likedIds}
-                onToggleLike={handleToggleLike}
-                onEdit={setEditing}
-                onDelete={handleDelete}
-                onArtistClick={setSelectedArtist}
-                playlists={playlists}
-                onTogglePlaylist={handleTogglePlaylist}
-              />
-            </>
-          )}
+            {!showArtist && tab === "search" && (
+              <>
+                <h1 className="greeting">Caută</h1>
+                <input
+                  placeholder="🔍 Caută o piesă sau un artist..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="spotify-input"
+                  style={{ marginBottom: "20px" }}
+                />
+                {loadingTracks ? (
+                  <TrackListSkeleton rows={4} />
+                ) : (
+                  <TrackList
+                    tracks={visibleTracks}
+                    currentId={current?.id ?? null}
+                    isPlaying={isPlaying}
+                    onSelect={jumpTo}
+                    currentUser={user}
+                    likedIds={likedIds}
+                    onToggleLike={handleToggleLike}
+                    onEdit={setEditing}
+                    onDelete={handleDelete}
+                    onArtistClick={setSelectedArtist}
+                    playlists={playlists}
+                    onTogglePlaylist={handleTogglePlaylist}
+                  />
+                )}
+              </>
+            )}
+          </div>
         </div>
       </main>
 

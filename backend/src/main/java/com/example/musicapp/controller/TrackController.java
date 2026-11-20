@@ -260,6 +260,8 @@ public class TrackController {
         Path file = Paths.get("uploads", "covers").resolve(track.getCoverPath());
         Resource resource = new UrlResource(file.toUri());
         if (!resource.exists()) {
+            // TEMPORAR: arată în consolă unde caută backendul poza
+            System.out.println("COVER NEGASIT: " + file.toAbsolutePath());
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok()
