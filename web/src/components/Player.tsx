@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./Player.css";
 import type { Track } from "../types";
 import { streamUrl, coverUrl } from "../api";
-import { setLevel, isWatched } from "../audioLevel";
+import { setLevel, isWatched, getBars, resetBars, BAR_COUNT } from "../audioLevel";
 import Cover from "./Cover";
 
 export type RepeatMode = "off" | "all" | "one";
@@ -200,29 +200,48 @@ export default function Player({
     };
   });
 
-  // Măsoară basul cât timp cântă piesa și ecranul mare e deschis
+  // Măsoară basul și spectrul cât timp cântă piesa și ecranul mare e deschis
   useEffect(() => {
     if (!playing) {
       setLevel(0);
+      resetBars();
       return;
     }
     const analyser = analyserRef.current;
     if (!analyser) return;
 
     const data = new Uint8Array(analyser.frequencyBinCount);
+    const bars = getBars();
     let baseline = 0; // media lentă a basului
     let envelope = 0; // lovitura, cu creștere rapidă și scădere lină
     let raf = 0;
 
+    // Împărțim intervalele de frecvență în BAR_COUNT bare, mai dese spre bas (scară logaritmică)
+    const maxBin = Math.min(120, data.length - 1);
+    const edges: number[] = [];
+    for (let i = 0; i <= BAR_COUNT; i++) {
+      edges.push(Math.max(1, Math.round(Math.pow(maxBin, i / BAR_COUNT))));
+    }
+
     const tick = () => {
       if (isWatched()) {
         analyser.getByteFrequencyData(data);
+
         // primele 4 intervale ≈ 0–340 Hz (bas)
         const bass = (data[0] + data[1] + data[2] + data[3]) / 4 / 255;
         baseline = baseline * 0.97 + bass * 0.03;
         const hit = Math.max(0, bass - baseline) * 3.2;
         envelope = Math.max(hit, envelope * 0.86);
         setLevel(Math.min(1, envelope));
+
+        for (let i = 0; i < BAR_COUNT; i++) {
+          const from = edges[i];
+          const to = Math.max(from + 1, edges[i + 1]);
+          let sum = 0;
+          for (let j = from; j < to; j++) sum += data[j];
+          const v = sum / (to - from) / 255;
+          bars[i] = Math.max(v, bars[i] * 0.85);
+        }
       }
       raf = requestAnimationFrame(tick);
     };

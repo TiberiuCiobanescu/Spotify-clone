@@ -17,9 +17,10 @@ Aplicație web de streaming muzical, inspirată de Spotify, cu conturi de utiliz
 - **Ascultate recent:** istoric de ascultare pe utilizator
 - **Căutare** după titlu sau artist
 - **Ecran „Acum cântă" pe tot ecranul:** click pe coperta din panoul din dreapta; coperta apare mare, iar în spatele ei
-  plutește poza pe tot ecranul, cu culorile piesei
-- **Fundal care reacționează la muzică:** cu Web Audio API se măsoară basul în timp real, iar fundalul și coperta
-  pulsează pe loviturile piesei (se oprește dacă sistemul are animațiile reduse)
+  plutește poza pe tot ecranul
+- **Vizualizator audio:** cu Web Audio API se măsoară basul și spectrul în timp real; în ecranul mare, fundalul și
+  coperta pulsează pe loviturile piesei, iar sub butoane un rând de puncte fine urmează sunetul (se oprește dacă
+  sistemul are animațiile reduse)
 - **Taste rapide și Media Session:** tastele media ale tastaturii sau căștilor controlează playerul, iar sistemul de
   operare afișează piesa care cântă
 - **Skeleton loaders și tranziții** între pagini, în loc de ecrane goale la încărcare
@@ -62,7 +63,7 @@ web/                          aplicația React
   src/api.ts                  toate cererile către backend (adaugă tokenul automat)
   src/artists.ts              despărțirea artiștilor dintr-un text
   src/colors.ts               culoarea dominantă a copertei
-  src/audioLevel.ts           nivelul basului, de la player către ecranul mare
+  src/audioLevel.ts           nivelul basului și spectrul, de la player către ecranul mare
   src/components/             Sidebar, TrackList, Player, NowPlaying, FullPlayer (ecranul mare), AddTrackForm,
                               PlaylistsView, ArtistPage, RecentRow, TrackListSkeleton, EditTrackModal, AuthPage, ...
 docker-compose.yml            baza de date PostgreSQL
@@ -91,7 +92,7 @@ like-urile utilizatorului care o face.
 - `GET .../stream` și `GET .../cover` sunt publice, deoarece tag-urile `<audio>` și `<img>` din browser nu pot trimite
   antete
 - CORS permite doar originea `http://localhost:5173`; playerul cere audio cu `crossOrigin="anonymous"`, ca browserul să
-  permită analiza basului (Web Audio)
+  permită analiza sunetului (Web Audio)
 - Parola bazei de date și cheia JWT nu sunt în cod: se citesc din variabile de mediu
 
 ## Cum o rulezi local
@@ -185,7 +186,7 @@ Apoi creezi un cont din pagina de autentificare.
 | `password authentication failed for user "music"`                                        | `DB_PASSWORD` nu coincide cu parola din `docker-compose.yml`. Dacă ai schimbat parola după prima pornire, volumul păstrează-o pe cea veche: fie revii la parola veche, fie rulezi `docker compose down -v` (șterge datele!) și pornești din nou. |
 | Pozele de copertă dau 404 și apar litere în loc; melodiile nu pornesc                    | Backendul nu găsește folderul `uploads`. Trebuie să fie în `backend/uploads/` (cu `covers/` înăuntru), iar *Working directory* din IntelliJ trebuie să fie folderul `backend`. Dacă l-ai mutat, repornește backendul.                            |
 | Pozele par în regulă, dar dispar după Ctrl+Shift+R                                       | Înainte se vedeau doar din cache-ul browserului. Cauza reală e cea de mai sus (calea către `uploads`).                                                                                                                                           |
-| Muzica nu mai pornește după ce s-a adăugat analiza audio                                 | Backendul trebuie să permită CORS pe `/api/tracks/*/stream` (vezi `CorsConfig`). Ca test, scoate `crossOrigin="anonymous"` din `Player.tsx`; fără el muzica merge, dar fără fundalul care pulsează.                                              |
+| Muzica nu mai pornește după ce s-a adăugat analiza audio                                 | Backendul trebuie să permită CORS pe `/api/tracks/*/stream` (vezi `CorsConfig`). Ca test, scoate `crossOrigin="anonymous"` din `Player.tsx`; fără el muzica merge, dar fără vizualizatorul audio.                                                |
 | Ești delogat după ce ai schimbat `JWT_SECRET`                                            | E normal: tokenurile vechi nu mai sunt valide. Te autentifici din nou.                                                                                                                                                                           |
 | `npm.ps1 cannot be loaded` (PowerShell)                                                  | Rulează `npm.cmd run dev` sau `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`.                                                                                                                                                             |
 | IntelliJ deschide un fișier `.class` decompilat                                          | Ai deschis un fișier din `target/`. Deschide sursa din `src/main/java` (Ctrl+Shift+N).                                                                                                                                                           |
@@ -221,10 +222,12 @@ Apoi creezi un cont din pagina de autentificare.
 
 ## De făcut
 
-- Vizualizator audio cu bare de spectru (pulsul pe bas există deja)
 - Statistici: top piese, top artiști, minute ascultate
 - Layout pentru telefon
 - Coadă de redare cu reordonare
+- Upload cu drag & drop și bară de progres
+- Sortare și filtre în listă
+- Temă luminoasă / întunecată
 - Piese publice sau private
 - Pagină de profil (schimbare parolă), redenumire playlist
 - Teste automate (JUnit pentru backend)

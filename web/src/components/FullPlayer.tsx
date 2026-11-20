@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import "./FullPlayer.css";
 import type { Track } from "../types";
 import { coverUrl } from "../api";
-import { getLevel, watchLevel } from "../audioLevel";
+import { BAR_COUNT, getBars, getLevel, watchLevel } from "../audioLevel";
 import Cover from "./Cover";
 
 type Props = {
@@ -18,13 +18,16 @@ type Props = {
 const noFocus = (e: React.MouseEvent) => e.preventDefault();
 
 export default function FullPlayer({ track, isPlaying, onClose, onPrev, onNext, onToggle }: Props) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [bgFailed, setBgFailed] = useState(false);
-  const bg = coverUrl(track);
+  const bgRef = useRef<HTMLImageElement>(null);
+  const artRef = useRef<HTMLDivElement>(null);
+  const barsRef = useRef<HTMLDivElement>(null);
+  const [imgFailed, setImgFailed] = useState(false);
+  const img = coverUrl(track) ?? undefined;
+  const showImg = Boolean(img) && !imgFailed;
 
   // Dacă piesa următoare are altă poză, încercăm din nou
   useEffect(() => {
-    setBgFailed(false);
+    setImgFailed(false);
   }, [track.id, track.coverPath]);
 
   useEffect(() => {
@@ -35,15 +38,35 @@ export default function FullPlayer({ track, isPlaying, onClose, onPrev, onNext, 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  // Pulsul pe bas: citim nivelul și îl punem ca variabilă CSS (fără re-randări React)
+  // Pulsul pe bas: modificăm direct elementele, doar când valoarea s-a schimbat vizibil
   useEffect(() => {
-    const el = rootRef.current;
-    if (!el) return;
+    const barsEl = barsRef.current;
+    if (!barsEl) return;
     const unwatch = watchLevel();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const children = Array.from(barsEl.children) as HTMLElement[];
+    const lastBars = new Array<number>(children.length).fill(-1);
+    let lastPulse = -1;
     let raf = 0;
+
     const tick = () => {
-      el.style.setProperty("--fp-pulse", reduce ? "0" : getLevel().toFixed(3));
+      const pulse = reduce ? 0 : getLevel();
+      if (Math.abs(pulse - lastPulse) > 0.015 || (pulse === 0 && lastPulse !== 0)) {
+        lastPulse = pulse;
+        // fundalul se mărește pe loviturile de bas; coperta din mijloc, mult mai discret
+        if (bgRef.current) bgRef.current.style.scale = String(1.04 + pulse * 0.09);
+        if (artRef.current) artRef.current.style.transform = `scale(${1 + pulse * 0.025})`;
+      }
+
+      const values = getBars();
+      for (let i = 0; i < children.length; i++) {
+        const v = reduce ? 0 : Math.pow(values[i] ?? 0, 1.6);
+        const h = 0.1 + v * 0.9;
+        if (Math.abs(h - lastBars[i]) > 0.02) {
+          lastBars[i] = h;
+          children[i].style.transform = `scaleY(${h.toFixed(3)})`;
+        }
+      }
       raf = requestAnimationFrame(tick);
     };
     tick();
@@ -54,16 +77,8 @@ export default function FullPlayer({ track, isPlaying, onClose, onPrev, onNext, 
   }, []);
 
   return (
-    <div ref={rootRef} className="fp-overlay" role="dialog" aria-label="Acum cântă">
-      {bg && !bgFailed && (
-        <img
-          key={bg}
-          className="fp-bg-img"
-          src={bg}
-          alt=""
-          onError={() => setBgFailed(true)}
-        />
-      )}
+    <div className="fp-overlay" role="dialog" aria-label="Acum cântă">
+      {showImg && <img ref={bgRef} className="fp-bg-img" src={img} alt="" />}
       <div className="fp-bg" />
 
       <button className="fp-close" onMouseDown={noFocus} onClick={onClose} title="Închide (Esc)">
@@ -73,8 +88,18 @@ export default function FullPlayer({ track, isPlaying, onClose, onPrev, onNext, 
       <div className="fp-label">Acum cântă</div>
 
       <div className={`fp-art ${isPlaying ? "playing" : ""}`}>
-        <div className="fp-art-pulse">
-          <Cover key={track.id + (track.coverPath ?? "")} track={track} />
+        <div ref={artRef} className="fp-art-pulse">
+          {showImg ? (
+            <img
+              key={img}
+              className="fp-cover-img"
+              src={img}
+              alt=""
+              onError={() => setImgFailed(true)}
+            />
+          ) : (
+            <Cover key={track.id + (track.coverPath ?? "")} track={track} />
+          )}
         </div>
       </div>
 
@@ -100,7 +125,11 @@ export default function FullPlayer({ track, isPlaying, onClose, onPrev, onNext, 
         </button>
       </div>
 
-      <div className="fp-hint">Esc pentru a închide · Spațiu pentru pauză</div>
+      <div ref={barsRef} className="fp-bars" aria-hidden="true">
+        {Array.from({ length: BAR_COUNT }, (_, i) => (
+          <span key={i} className="fp-bar" />
+        ))}
+      </div>
     </div>
   );
 }
