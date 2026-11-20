@@ -22,6 +22,9 @@ public class Playlist {
     @NotBlank
     private String name;
 
+    // Utilizatorul căruia îi aparține playlistul
+    private String owner;
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "playlist_tracks",
