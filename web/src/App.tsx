@@ -17,6 +17,8 @@ import {
   getToken,
   getUsername,
   clearSession,
+  recordPlay,
+  getRecent,
 } from "./api";
 import TrackList from "./components/TrackList";
 import Player, { type RepeatMode } from "./components/Player";
@@ -26,6 +28,7 @@ import NowPlaying from "./components/NowPlaying";
 import EditTrackModal from "./components/EditTrackModal";
 import AuthPage from "./components/AuthPage";
 import ArtistPage from "./components/ArtistPage";
+import RecentRow from "./components/RecentRow";
 import { trackHasArtist } from "./artists";
 import "./layout.css";
 import "./accent.css";
@@ -44,6 +47,7 @@ function App() {
   const [user, setUser] = useState<string | null>(getToken() ? getUsername() : null);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [recent, setRecent] = useState<Track[]>([]);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<number | null>(null);
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [current, setCurrent] = useState<Track | null>(null);
@@ -89,6 +93,16 @@ function App() {
     getPlaylists().then(setPlaylists).catch(() => {});
   };
 
+  const loadRecent = () => {
+    getRecent().then(setRecent).catch(() => {});
+  };
+
+  // La fiecare piesă nouă pornită, o salvăm în istoric și reîmprospătăm lista
+  useEffect(() => {
+    if (!current) return;
+    recordPlay(current.id).then(loadRecent);
+  }, [current?.id]);
+
   // Când tokenul expiră (server răspunde 401), ne întoarcem la pagina de login
   useEffect(() => {
     const onExpired = () => setUser(null);
@@ -101,6 +115,7 @@ function App() {
     if (!user) return;
     loadTracks();
     loadPlaylists();
+    loadRecent();
   }, [user]);
 
   const handleLogout = () => {
@@ -108,6 +123,7 @@ function App() {
     setUser(null);
     setTracks([]);
     setPlaylists([]);
+    setRecent([]);
     setCurrent(null);
     setIsPlaying(false);
     setSelectedPlaylistId(null);
@@ -190,6 +206,7 @@ function App() {
     toast("Piesă ștearsă", "success");
     loadTracks();
     loadPlaylists();
+    loadRecent();
   };
 
   // Adaugă piesa în playlist, sau o scoate dacă e deja acolo
@@ -242,6 +259,7 @@ function App() {
     setTracks((prev) => prev.map((t) => (t.id === result.id ? result : t)));
     if (current?.id === result.id) setCurrent(result);
     loadPlaylists(); // playlisturile păstrează o copie a piesei
+    loadRecent();
     toast("Modificările au fost salvate", "success");
     return true;
   };
@@ -380,6 +398,14 @@ function App() {
           {!showArtist && tab === "home" && (
             <>
               <h1 className="greeting">{greeting()}</h1>
+
+              {recent.length > 0 && (
+                <>
+                  <h2 className="section-title">Ascultate recent</h2>
+                  <RecentRow tracks={recent} currentId={current?.id ?? null} onSelect={jumpTo} />
+                </>
+              )}
+
               <h2 className="section-title">Toate piesele</h2>
               <TrackList
                 tracks={visibleTracks}

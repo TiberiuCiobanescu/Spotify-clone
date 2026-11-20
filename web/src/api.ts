@@ -191,3 +191,21 @@ export async function removeFromPlaylist(playlistId: number, trackId: number): P
   const res = await authFetch(`${PLAYLISTS}/${playlistId}/tracks/${trackId}`, { method: "DELETE" });
   return res.ok;
 }
+
+
+
+// Anunță backendul că ai pornit o piesă (dacă eșuează, nu e grav)
+export async function recordPlay(trackId: number): Promise<void> {
+  try {
+    await authFetch(`http://localhost:8080/api/history/${trackId}`, { method: "POST" });
+  } catch {
+    // ignorăm: istoricul nu e esențial
+  }
+}
+
+// Ultimele piese ascultate de utilizatorul curent
+export async function getRecent(): Promise<Track[]> {
+  const res = await authFetch("http://localhost:8080/api/history/recent");
+  if (!res.ok) throw new Error("Nu pot încărca istoricul.");
+  return res.json();
+}
