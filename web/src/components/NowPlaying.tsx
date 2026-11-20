@@ -7,9 +7,17 @@ type Props = {
   shuffle: boolean;
   upcoming: Track[];
   onSelect: (track: Track) => void;
+  onOpenFullscreen?: () => void;
 };
 
-export default function NowPlaying({ track, isPlaying, shuffle, upcoming, onSelect }: Props) {
+export default function NowPlaying({
+  track,
+  isPlaying,
+  shuffle,
+  upcoming,
+  onSelect,
+  onOpenFullscreen,
+}: Props) {
   if (!track) {
     return (
       <aside className="now-playing">
@@ -25,7 +33,16 @@ export default function NowPlaying({ track, isPlaying, shuffle, upcoming, onSele
     <aside className="now-playing">
       <div className="np-label">Acum cântă</div>
 
-      <div className={`np-art ${isPlaying ? "playing" : ""}`}>
+      <div
+        className={`np-art ${isPlaying ? "playing" : ""} ${onOpenFullscreen ? "clickable" : ""}`}
+        onClick={onOpenFullscreen}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") onOpenFullscreen?.();
+        }}
+        role={onOpenFullscreen ? "button" : undefined}
+        tabIndex={onOpenFullscreen ? 0 : undefined}
+        title={onOpenFullscreen ? "Deschide pe tot ecranul" : undefined}
+      >
         <Cover key={track.id + (track.coverPath ?? "")} track={track} />
       </div>
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./Player.css";
 import type { Track } from "../types";
 import { streamUrl, coverUrl } from "../api";
+import { setLevel, isWatched } from "../audioLevel";
 import Cover from "./Cover";
 
 export type RepeatMode = "off" | "all" | "one";
@@ -108,6 +109,8 @@ export default function Player({
   onNext,
 }: Props) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const ctxRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -117,6 +120,33 @@ export default function Player({
   const setPlayState = (value: boolean) => {
     setPlaying(value);
     onPlayingChange(value);
+  };
+
+  // Conectează elementul audio la un analizor (o singură dată), ca să putem măsura basul
+  const ensureAudioGraph = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (ctxRef.current) {
+      ctxRef.current.resume().catch(() => {});
+      return;
+    }
+    try {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new Ctx();
+      const source = ctx.createMediaElementSource(audio);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.5;
+      source.connect(analyser);
+      analyser.connect(ctx.destination);
+      ctxRef.current = ctx;
+      analyserRef.current = analyser;
+      ctx.resume().catch(() => {});
+    } catch {
+      /* fără analiză audio, muzica merge oricum dacă nu s-a făcut legătura */
+    }
   };
 
   const restart = () => {
@@ -169,6 +199,36 @@ export default function Player({
       },
     };
   });
+
+  // Măsoară basul cât timp cântă piesa și ecranul mare e deschis
+  useEffect(() => {
+    if (!playing) {
+      setLevel(0);
+      return;
+    }
+    const analyser = analyserRef.current;
+    if (!analyser) return;
+
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    let baseline = 0; // media lentă a basului
+    let envelope = 0; // lovitura, cu creștere rapidă și scădere lină
+    let raf = 0;
+
+    const tick = () => {
+      if (isWatched()) {
+        analyser.getByteFrequencyData(data);
+        // primele 4 intervale ≈ 0–340 Hz (bas)
+        const bass = (data[0] + data[1] + data[2] + data[3]) / 4 / 255;
+        baseline = baseline * 0.97 + bass * 0.03;
+        const hit = Math.max(0, bass - baseline) * 3.2;
+        envelope = Math.max(hit, envelope * 0.86);
+        setLevel(Math.min(1, envelope));
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [playing]);
 
   // Aplică volumul pe elementul audio (și la schimbarea piesei)
   useEffect(() => {
@@ -389,8 +449,12 @@ export default function Player({
       <audio
         ref={audioRef}
         autoPlay
+        crossOrigin="anonymous"
         src={streamUrl(track.id)}
-        onPlay={() => setPlayState(true)}
+        onPlay={() => {
+          ensureAudioGraph();
+          setPlayState(true);
+        }}
         onPause={() => setPlayState(false)}
         onTimeUpdate={() => {
           const audio = audioRef.current;

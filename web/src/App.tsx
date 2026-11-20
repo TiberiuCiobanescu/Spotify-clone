@@ -26,6 +26,7 @@ import Player, { type RepeatMode } from "./components/Player";
 import AddTrackForm from "./components/AddTrackForm";
 import PlaylistsView from "./components/PlaylistsView";
 import NowPlaying from "./components/NowPlaying";
+import FullPlayer from "./components/FullPlayer";
 import EditTrackModal from "./components/EditTrackModal";
 import AuthPage from "./components/AuthPage";
 import ArtistPage from "./components/ArtistPage";
@@ -55,6 +56,7 @@ function App() {
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [current, setCurrent] = useState<Track | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
   const [searchTerm, setSearchTerm] = useState("");
   const [editing, setEditing] = useState<Track | null>(null);
@@ -131,6 +133,7 @@ function App() {
     setRecent([]);
     setCurrent(null);
     setIsPlaying(false);
+    setFullscreen(false);
     setSelectedPlaylistId(null);
     setSelectedArtist(null);
     setTab("home");
@@ -195,6 +198,13 @@ function App() {
     else setReplayTick((n) => n + 1);
   };
 
+  // Play / pauză din ecranul mare: trimitem aceeași tastă (Spațiu) pe care o ascultă playerul
+  const togglePlay = () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true }));
+  };
+
+  const closeFullscreen = useCallback(() => setFullscreen(false), []);
+
   const cycleRepeat = () =>
     setRepeat((r) => (r === "off" ? "all" : r === "all" ? "one" : "off"));
 
@@ -207,6 +217,7 @@ function App() {
     if (current?.id === id) {
       setCurrent(null);
       setIsPlaying(false);
+      setFullscreen(false);
     }
     toast("Piesă ștearsă", "success");
     loadTracks();
@@ -512,6 +523,7 @@ function App() {
         shuffle={shuffle}
         upcoming={upcoming}
         onSelect={jumpTo}
+        onOpenFullscreen={() => setFullscreen(true)}
       />
 
       {editing && (
@@ -534,6 +546,17 @@ function App() {
           onPlayingChange={setIsPlaying}
           onPrev={goPrev}
           onNext={goNext}
+        />
+      )}
+
+      {fullscreen && current && (
+        <FullPlayer
+          track={current}
+          isPlaying={isPlaying}
+          onClose={closeFullscreen}
+          onPrev={goPrev}
+          onNext={goNext}
+          onToggle={togglePlay}
         />
       )}
     </div>

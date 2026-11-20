@@ -12,11 +12,29 @@ Aplicație web de streaming muzical, inspirată de Spotify, cu conturi de utiliz
   asculta
 - **Piese apreciate:** like-urile sunt separate pe utilizator
 - **Playlisturi private:** fiecare utilizator își vede doar playlisturile lui
-- **Pagină de artist:** click pe numele unui artist deschide piesele lui; câmpul „artist” se desparte în mai mulți
+- **Pagină de artist:** click pe numele unui artist deschide piesele lui; câmpul „artist" se desparte în mai mulți
   artiști după `,`, `&`, `x`, `feat`
 - **Ascultate recent:** istoric de ascultare pe utilizator
 - **Căutare** după titlu sau artist
+- **Ecran „Acum cântă" pe tot ecranul:** click pe coperta din panoul din dreapta; coperta apare mare, iar în spatele ei
+  plutește poza pe tot ecranul, cu culorile piesei
+- **Fundal care reacționează la muzică:** cu Web Audio API se măsoară basul în timp real, iar fundalul și coperta
+  pulsează pe loviturile piesei (se oprește dacă sistemul are animațiile reduse)
+- **Taste rapide și Media Session:** tastele media ale tastaturii sau căștilor controlează playerul, iar sistemul de
+  operare afișează piesa care cântă
+- **Skeleton loaders și tranziții** între pagini, în loc de ecrane goale la încărcare
 - Culoarea paginii se adaptează la coperta piesei care cântă
+
+## Taste rapide
+
+| Tastă  | Acțiune                      |
+|--------|------------------------------|
+| Spațiu | Play / pauză                 |
+| ← / →  | Înapoi / înainte 5 secunde   |
+| ↑ / ↓  | Volum                        |
+| M      | Oprește / pornește sunetul   |
+| N / P  | Piesa următoare / anterioară |
+| Esc    | Închide ecranul „Acum cântă" |
 
 ## Tehnologii
 
@@ -24,7 +42,7 @@ Aplicație web de streaming muzical, inspirată de Spotify, cu conturi de utiliz
 |--------------|-------------------------------------------------------------------------------------------------|
 | Backend      | Java 21, Spring Boot, Spring Security, Spring Data JPA (Hibernate), JWT (jjwt), Lombok, mp3agic |
 | Bază de date | PostgreSQL 16 (în Docker)                                                                       |
-| Frontend     | React 19, TypeScript, Vite                                                                      |
+| Frontend     | React 19, TypeScript, Vite, Web Audio API, Media Session API                                    |
 | Planificat   | Aplicație mobilă Flutter                                                                        |
 
 ## Structura proiectului
@@ -32,19 +50,21 @@ Aplicație web de streaming muzical, inspirată de Spotify, cu conturi de utiliz
 ```
 backend/                      API-ul Spring Boot
   src/main/java/com/example/musicapp/
-    config/                   SecurityConfig (securitate, CORS, parole)
+    config/                   CorsConfig, SecurityConfig (securitate, CORS, parole)
     controller/               AuthController, TrackController, PlaylistController, HistoryController
     model/                    User, Track, TrackLike, Playlist, PlayHistory
     repository/               câte un repository JPA pentru fiecare model
     security/                 JwtService (creare/verificare token), JwtFilter (citește tokenul din cerere)
     util/                     Mp3Reader (citește etichetele MP3)
   src/main/resources/         application.properties
-  uploads/                    fișierele încărcate (melodii, coperte); se creează la prima încărcare
+  uploads/                    fișierele încărcate (melodii, coperte, în uploads/covers); se creează la prima încărcare
 web/                          aplicația React
   src/api.ts                  toate cererile către backend (adaugă tokenul automat)
   src/artists.ts              despărțirea artiștilor dintr-un text
-  src/components/             Sidebar, TrackList, Player, NowPlaying, AddTrackForm, PlaylistsView,
-                              ArtistPage, RecentRow, EditTrackModal, AuthPage, ...
+  src/colors.ts               culoarea dominantă a copertei
+  src/audioLevel.ts           nivelul basului, de la player către ecranul mare
+  src/components/             Sidebar, TrackList, Player, NowPlaying, FullPlayer (ecranul mare), AddTrackForm,
+                              PlaylistsView, ArtistPage, RecentRow, TrackListSkeleton, EditTrackModal, AuthPage, ...
 docker-compose.yml            baza de date PostgreSQL
 ```
 
@@ -70,7 +90,8 @@ like-urile utilizatorului care o face.
 - Răspunsuri: `401` fără token valid, `403` dacă încerci să modifici ceva care nu e al tău
 - `GET .../stream` și `GET .../cover` sunt publice, deoarece tag-urile `<audio>` și `<img>` din browser nu pot trimite
   antete
-- CORS permite doar originea `http://localhost:5173`
+- CORS permite doar originea `http://localhost:5173`; playerul cere audio cu `crossOrigin="anonymous"`, ca browserul să
+  permită analiza basului (Web Audio)
 - Parola bazei de date și cheia JWT nu sunt în cod: se citesc din variabile de mediu
 
 ## Cum o rulezi local
@@ -88,7 +109,7 @@ Java 21, Node.js, Docker (pe Windows: Docker Desktop, care trebuie să fie porni
 
 ### 1. Baza de date
 
-Mai întâi pornește **Docker Desktop** și așteaptă până apare „Engine running” în colțul din stânga jos.
+Mai întâi pornește **Docker Desktop** și așteaptă până apare „Engine running" în colțul din stânga jos.
 
 PostgreSQL 16 pornește apoi în Docker, din fișierul `docker-compose.yml`. Rulează comenzile din folderul în care se află
 acest fișier:
@@ -133,7 +154,8 @@ Pornire din IntelliJ: *Run > Edit Configurations > Application*, cu:
 
 - **Main class:** `com.example.musicapp.MusicappApplication`
 - **Module (`-cp`):** `musicapp`, JDK 21
-- **Working directory:** folderul `backend` (important: melodiile se caută în `uploads/`, relativ la acest folder)
+- **Working directory:** folderul `backend` (important: melodiile și pozele se caută în `backend/uploads/`, relativ la
+  acest folder; dacă rulezi din alt folder, nu le găsește)
 - **Environment variables:** `DB_PASSWORD=...;JWT_SECRET=...`
 
 Backendul pornește pe `http://localhost:8080`. E gata când în consolă apare `Started MusicappApplication`.
@@ -156,12 +178,14 @@ Apoi creezi un cont din pagina de autentificare.
 
 | Problemă                                                                                 | Cauză și soluție                                                                                                                                                                                                                                 |
 |------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `docker compose` dă eroare că nu se poate conecta la Docker                              | Docker Desktop nu e pornit. Deschide-l și așteaptă „Engine running”.                                                                                                                                                                             |
+| `docker compose` dă eroare că nu se poate conecta la Docker                              | Docker Desktop nu e pornit. Deschide-l și așteaptă „Engine running".                                                                                                                                                                             |
 | `Port 8080 was already in use`                                                           | Rulează deja o altă instanță a backendului. Oprește toate tab-urile din fereastra Run (pătratul roșu) și pornește una singură.                                                                                                                   |
-| Aplicația e deschisă, dar lista de piese e goală sau apare „Nu mă pot conecta la server” | Backendul încă pornește sau nu rulează. Așteaptă `Started MusicappApplication` în consolă, apoi apasă Ctrl+Shift+R în browser.                                                                                                                   |
+| Aplicația e deschisă, dar lista de piese e goală sau apare „Nu mă pot conecta la server" | Backendul încă pornește sau nu rulează. Așteaptă `Started MusicappApplication` în consolă, apoi apasă Ctrl+Shift+R în browser.                                                                                                                   |
 | `Could not resolve placeholder 'JWT_SECRET'` (sau `DB_PASSWORD`)                         | Variabilele de mediu lipsesc din configurația de rulare. Verifică în *Edit Configurations* că linia e scrisă fără spații: `DB_PASSWORD=...;JWT_SECRET=...`                                                                                       |
 | `password authentication failed for user "music"`                                        | `DB_PASSWORD` nu coincide cu parola din `docker-compose.yml`. Dacă ai schimbat parola după prima pornire, volumul păstrează-o pe cea veche: fie revii la parola veche, fie rulezi `docker compose down -v` (șterge datele!) și pornești din nou. |
-| Melodiile sau pozele nu se încarcă (404)                                                 | *Working directory* din configurația de rulare nu este folderul `backend`.                                                                                                                                                                       |
+| Pozele de copertă dau 404 și apar litere în loc; melodiile nu pornesc                    | Backendul nu găsește folderul `uploads`. Trebuie să fie în `backend/uploads/` (cu `covers/` înăuntru), iar *Working directory* din IntelliJ trebuie să fie folderul `backend`. Dacă l-ai mutat, repornește backendul.                            |
+| Pozele par în regulă, dar dispar după Ctrl+Shift+R                                       | Înainte se vedeau doar din cache-ul browserului. Cauza reală e cea de mai sus (calea către `uploads`).                                                                                                                                           |
+| Muzica nu mai pornește după ce s-a adăugat analiza audio                                 | Backendul trebuie să permită CORS pe `/api/tracks/*/stream` (vezi `CorsConfig`). Ca test, scoate `crossOrigin="anonymous"` din `Player.tsx`; fără el muzica merge, dar fără fundalul care pulsează.                                              |
 | Ești delogat după ce ai schimbat `JWT_SECRET`                                            | E normal: tokenurile vechi nu mai sunt valide. Te autentifici din nou.                                                                                                                                                                           |
 | `npm.ps1 cannot be loaded` (PowerShell)                                                  | Rulează `npm.cmd run dev` sau `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`.                                                                                                                                                             |
 | IntelliJ deschide un fișier `.class` decompilat                                          | Ai deschis un fișier din `target/`. Deschide sursa din `src/main/java` (Ctrl+Shift+N).                                                                                                                                                           |
@@ -187,15 +211,20 @@ Apoi creezi un cont din pagina de autentificare.
 ## Limitări cunoscute
 
 - `ddl-auto=update` e potrivit pentru dezvoltare; pentru producție ar trebui migrări controlate (Flyway/Liquibase)
-- Fișierele încărcate stau pe discul local al serverului (`uploads/`); la deploy trebuie un disc persistent sau un
-  serviciu de stocare
+- Fișierele încărcate stau pe discul local al serverului (`backend/uploads/`); la deploy trebuie un disc persistent sau
+  un serviciu de stocare
 - Adresa backendului (`http://localhost:8080`) e scrisă în `web/src/api.ts`; la deploy trebuie înlocuită
 - Parola din `docker-compose.yml` e scrisă direct în fișier (potrivit doar pentru dezvoltare locală)
 - Tokenul JWT e păstrat în `localStorage`
 - Nu există încă limitare a numărului de cereri (rate limiting) și nici recuperare de parolă
+- Istoricul de ascultare nu se curăță când o piesă e ștearsă (piesele șterse sunt doar ignorate la afișare)
 
 ## De făcut
 
+- Vizualizator audio cu bare de spectru (pulsul pe bas există deja)
+- Statistici: top piese, top artiști, minute ascultate
+- Layout pentru telefon
+- Coadă de redare cu reordonare
 - Piese publice sau private
 - Pagină de profil (schimbare parolă), redenumire playlist
 - Teste automate (JUnit pentru backend)
