@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./Player.css";
 import type { Track } from "../types";
-import { streamUrl } from "../api";
+import { streamUrl, coverUrl } from "../api";
 import Cover from "./Cover";
 
 export type RepeatMode = "off" | "all" | "one";
@@ -86,6 +86,16 @@ const loadVolume = () => {
   }
 };
 
+const MEDIA_ACTIONS: MediaSessionAction[] = [
+  "play",
+  "pause",
+  "previoustrack",
+  "nexttrack",
+  "seekbackward",
+  "seekforward",
+  "seekto",
+];
+
 export default function Player({
   track,
   shuffle,
@@ -123,6 +133,43 @@ export default function Player({
     else audio.pause();
   };
 
+  const handlePrev = () => {
+    const audio = audioRef.current;
+    if (audio && audio.currentTime > 3) {
+      audio.currentTime = 0; // ca la Spotify: întâi reia piesa
+      return;
+    }
+    onPrev();
+  };
+
+  // Ultimele funcții ale playerului, ca tastele și Media Session să nu folosească versiuni vechi
+  const actions = useRef({
+    play: () => {},
+    pause: () => {},
+    toggle: () => {},
+    prev: () => {},
+    next: () => {},
+    seekBy: (_seconds: number) => {},
+    seekTo: (_seconds: number) => {},
+  });
+  useEffect(() => {
+    actions.current = {
+      play: () => audioRef.current?.play().catch(() => {}),
+      pause: () => audioRef.current?.pause(),
+      toggle: togglePlayPause,
+      prev: handlePrev,
+      next: onNext,
+      seekBy: (seconds: number) => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        audio.currentTime = Math.min(audio.duration || 0, Math.max(0, audio.currentTime + seconds));
+      },
+      seekTo: (seconds: number) => {
+        if (audioRef.current) audioRef.current.currentTime = Math.max(0, seconds);
+      },
+    };
+  });
+
   // Aplică volumul pe elementul audio (și la schimbarea piesei)
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = muted ? 0 : volume;
@@ -145,26 +192,25 @@ export default function Player({
     }
   }, [replayTick]);
 
-  // Taste rapide: Spațiu, ←/→, ↑/↓, M
+  // Taste rapide: Spațiu, ←/→, ↑/↓, M, N (următoarea), P (anterioara)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return; // lăsăm scurtăturile browserului în pace
       const t = e.target as HTMLElement;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) || t.isContentEditable) return;
-      const audio = audioRef.current;
-      if (!audio) return;
+      if (!audioRef.current) return;
 
       switch (e.code) {
         case "Space":
           if (t.tagName === "BUTTON") return; // butonul focusat reacționează singur
           e.preventDefault();
-          if (audio.paused) audio.play().catch(() => {});
-          else audio.pause();
+          actions.current.toggle();
           break;
         case "ArrowRight":
-          audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5);
+          actions.current.seekBy(5);
           break;
         case "ArrowLeft":
-          audio.currentTime = Math.max(0, audio.currentTime - 5);
+          actions.current.seekBy(-5);
           break;
         case "ArrowUp":
           e.preventDefault();
@@ -178,19 +224,73 @@ export default function Player({
         case "KeyM":
           setMuted((m) => !m);
           break;
+        case "KeyN":
+          actions.current.next();
+          break;
+        case "KeyP":
+          actions.current.prev();
+          break;
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const handlePrev = () => {
-    const audio = audioRef.current;
-    if (audio && audio.currentTime > 3) {
-      audio.currentTime = 0; // ca la Spotify: întâi reia piesa
-      return;
+  // Media Session: sistemul de operare afișează piesa care cântă și răspunde la tastele media
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const cover = coverUrl(track);
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: track.title,
+      artist: track.artist ?? "Artist necunoscut",
+      album: "Music App",
+      artwork: cover ? [{ src: cover, sizes: "512x512" }] : [],
+    });
+  }, [track.id, track.title, track.artist, track.coverPath]);
+
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession;
+    const set = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try {
+        ms.setActionHandler(action, handler);
+      } catch {
+        /* acțiune nesuportată de acest browser */
+      }
+    };
+    set("play", () => actions.current.play());
+    set("pause", () => actions.current.pause());
+    set("previoustrack", () => actions.current.prev());
+    set("nexttrack", () => actions.current.next());
+    set("seekbackward", (d) => actions.current.seekBy(-(d.seekOffset ?? 10)));
+    set("seekforward", (d) => actions.current.seekBy(d.seekOffset ?? 10));
+    set("seekto", (d) => {
+      if (d.seekTime != null) actions.current.seekTo(d.seekTime);
+    });
+    return () => {
+      MEDIA_ACTIONS.forEach((a) => set(a, null));
+      ms.metadata = null;
+      ms.playbackState = "none";
+    };
+  }, []);
+
+  useEffect(() => {
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.playbackState = playing ? "playing" : "paused";
     }
-    onPrev();
+  }, [playing]);
+
+  const updatePosition = (audio: HTMLAudioElement) => {
+    if (!("mediaSession" in navigator) || !isFinite(audio.duration) || audio.duration <= 0) return;
+    try {
+      navigator.mediaSession.setPositionState({
+        duration: audio.duration,
+        position: Math.min(audio.currentTime, audio.duration),
+        playbackRate: audio.playbackRate,
+      });
+    } catch {
+      /* ignorăm */
+    }
   };
 
   const handleEnded = () => {
@@ -234,11 +334,11 @@ export default function Player({
           >
             <ShuffleIcon />
           </button>
-          <button onClick={handlePrev} className="control-btn" title="Piesa anterioară">⏮</button>
+          <button onClick={handlePrev} className="control-btn" title="Piesa anterioară (P)">⏮</button>
           <button onClick={togglePlayPause} className="play-pause-btn" title={playing ? "Pauză" : "Play"}>
             {playing ? "❚❚" : "▶"}
           </button>
-          <button onClick={onNext} className="control-btn" title="Piesa următoare">⏭</button>
+          <button onClick={onNext} className="control-btn" title="Piesa următoare (N)">⏭</button>
           <button
             onClick={onCycleRepeat}
             className={`control-btn ${repeat !== "off" ? "active" : ""}`}
@@ -293,9 +393,11 @@ export default function Player({
         onPlay={() => setPlayState(true)}
         onPause={() => setPlayState(false)}
         onTimeUpdate={() => {
-          if (audioRef.current) {
-            setCurrentTime(audioRef.current.currentTime);
-            setDuration(audioRef.current.duration);
+          const audio = audioRef.current;
+          if (audio) {
+            setCurrentTime(audio.currentTime);
+            setDuration(audio.duration);
+            updatePosition(audio);
           }
         }}
         onEnded={handleEnded}
