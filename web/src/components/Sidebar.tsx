@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import logo from "../assets/logo.png";
 import type { Playlist } from "../types";
 
-export type Tab = "home" | "search" | "liked" | "playlists" | "add";
+export type Tab = "home" | "search" | "liked" | "stats" | "playlists" | "add";
 
 type Props = {
   tab: Tab;
@@ -64,6 +64,17 @@ const NAV: { id: Tab; label: string; icon: ReactNode }[] = [
     icon: (
       <Icon>
         <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+      </Icon>
+    ),
+  },
+  {
+    id: "stats",
+    label: "Statistici",
+    icon: (
+      <Icon>
+        <line x1="6" y1="20" x2="6" y2="12" />
+        <line x1="12" y1="20" x2="12" y2="4" />
+        <line x1="18" y1="20" x2="18" y2="9" />
       </Icon>
     ),
   },

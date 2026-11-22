@@ -1,0 +1,327 @@
+/* Elemente care există doar pe telefon */
+.mobile-nav,
+.mobile-only {
+    display: none;
+}
+
+/* Pe orice ecran: coperta și titlul din player deschid ecranul mare */
+.player-host .player-left-info {
+    cursor: pointer;
+}
+
+/* ---------- Telefon și tabletă mică ---------- */
+@media (max-width: 860px) {
+
+    .shell,
+    .shell.has-player {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        gap: 0;
+        height: 100vh;
+        height: 100dvh;
+        padding: 0 0 calc(64px + env(safe-area-inset-bottom));
+    }
+
+    /* loc pentru bara de jos + playerul compact */
+    .shell.has-player {
+        padding-bottom: calc(64px + 70px + env(safe-area-inset-bottom));
+    }
+
+    .shell .sidebar {
+        display: none;
+    }
+
+    .shell .main-view {
+        border-radius: 0;
+    }
+
+    .shell .main-inner {
+        padding: 16px 14px 24px;
+    }
+
+    .shell .greeting {
+        font-size: 26px;
+        margin-bottom: 16px;
+    }
+
+    .shell .section-title {
+        font-size: 19px;
+        margin-bottom: 12px;
+    }
+
+    .mobile-only {
+        display: inline-flex;
+    }
+
+    /* Butonul „＋ Adaugă" din bara de sus */
+    .user-add {
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: transparent;
+        color: var(--text-h);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    /* ---------- Bara de navigare de jos ---------- */
+    .mobile-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 800;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        height: calc(64px + env(safe-area-inset-bottom));
+        padding-bottom: env(safe-area-inset-bottom);
+        box-sizing: border-box;
+        background: linear-gradient(180deg, rgba(10, 10, 12, 0.85), rgba(10, 10, 12, 0.98));
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+    }
+
+    .mobile-nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        background: none;
+        border: none;
+        color: var(--text);
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: color 0.2s;
+    }
+
+    .mobile-nav-item.active {
+        color: var(--text-h);
+    }
+
+    /* ---------- Player compact, ca în aplicația Spotify ---------- */
+    .shell .spotify-bottom-player {
+        position: fixed;
+        left: 8px;
+        right: 8px;
+        top: auto;
+        bottom: calc(64px + 4px + env(safe-area-inset-bottom));
+        z-index: 850;
+        width: auto;
+        max-width: none;
+        height: 58px;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0 4px 2px 8px;
+        box-sizing: border-box;
+        border: none;
+        border-radius: 8px;
+        overflow: hidden;
+        /* fundalul ia culoarea piesei, întunecată */
+        background: color-mix(in srgb, rgb(var(--np-r, 30), var(--np-g, 215), var(--np-b, 96)) 32%, #121214);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+        transition: background 0.6s ease;
+    }
+
+    /* stânga: copertă + titlu, ocupă tot spațiul rămas */
+    .shell .player-left-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .shell .player-left-info .player-cover.cover {
+        width: 42px;
+        height: 42px;
+        border-radius: 6px;
+        box-shadow: none;
+    }
+
+    /* dreapta: doar play / pauză, lipit de margine */
+    .shell .player-center-controls {
+        position: static;
+        flex: 0 0 auto;
+        width: auto;
+        max-width: none;
+        margin: 0 0 0 auto;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+    }
+
+    .shell .player-buttons {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* shuffle, anterioara, următoarea și repeat sunt în ecranul mare */
+    .shell .player-buttons>.control-btn {
+        display: none;
+    }
+
+    .shell .play-pause-btn,
+    .shell .play-pause-btn:hover {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        color: #fff;
+        font-size: 20px;
+        line-height: 1;
+        transform: none;
+    }
+
+    /* bara de progres: o linie subțire la baza playerului */
+    .shell .player-progress-container {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: 0;
+        width: auto;
+        max-width: none;
+        margin: 0;
+        gap: 0;
+        display: flex;
+    }
+
+    .shell .player-progress-container span {
+        display: none;
+    }
+
+    .shell .progress-bar {
+        flex: 1;
+        width: auto;
+        height: 2px;
+        margin: 0;
+        border-radius: 1px;
+        background: rgba(255, 255, 255, 0.25);
+    }
+
+    .shell .progress-filled {
+        background: #fff;
+    }
+
+    /* pe telefon volumul se dă din butoanele telefonului */
+    .shell .player-right {
+        display: none;
+    }
+
+    /* ---------- Ascultate recent: grilă de 2 coloane, ca la Spotify ---------- */
+    .shell .recent-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        overflow: visible;
+        padding: 0;
+        margin-bottom: 24px;
+    }
+
+    .shell .recent-card {
+        display: grid;
+        grid-template-columns: 56px minmax(0, 1fr);
+        grid-template-rows: 1fr 1fr;
+        column-gap: 10px;
+        align-items: center;
+        width: auto;
+        min-width: 0;
+        height: 56px;
+        flex: none;
+        margin: 0;
+        padding: 0 8px 0 0;
+        border: none;
+        border-radius: 6px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.08);
+        text-align: left;
+    }
+
+    /* maximum 6 dale (3 rânduri) */
+    .shell .recent-card:nth-child(n + 7) {
+        display: none;
+    }
+
+    .shell .recent-cover {
+        grid-row: 1 / span 2;
+        width: 56px;
+        height: 56px;
+        margin: 0;
+        border-radius: 0;
+        aspect-ratio: auto;
+        box-shadow: none;
+    }
+
+    .shell .recent-cover-empty {
+        font-size: 22px;
+    }
+
+    .shell .recent-title,
+    .shell .recent-artist {
+        min-width: 0;
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .shell .recent-title {
+        align-self: end;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .shell .recent-artist {
+        align-self: start;
+        font-size: 11px;
+    }
+
+    /* ---------- Ecranul mare ---------- */
+    .fp-overlay {
+        padding: 48px 16px 32px;
+        gap: 16px;
+    }
+
+    .fp-overlay .fp-cover-img,
+    .fp-overlay .fp-art .cover {
+        width: min(80vw, 42vh);
+        height: min(80vw, 42vh);
+    }
+
+    .fp-overlay .fp-close {
+        top: 10px;
+        right: 12px;
+    }
+
+    /* ---------- Statistici ---------- */
+    .shell .stats-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .shell .stats-card-value {
+        font-size: 22px;
+    }
+
+    .shell .stats-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

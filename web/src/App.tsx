@@ -31,6 +31,8 @@ import EditTrackModal from "./components/EditTrackModal";
 import AuthPage from "./components/AuthPage";
 import ArtistPage from "./components/ArtistPage";
 import RecentRow from "./components/RecentRow";
+import StatsPage from "./components/StatsPage";
+import MobileNav from "./components/MobileNav";
 import { trackHasArtist } from "./artists";
 import "./layout.css";
 import "./accent.css";
@@ -38,6 +40,7 @@ import "./components/Skeleton.css";
 import { getAccent } from "./colors";
 import Notifications from "./components/Notifications";
 import { toast, confirmDialog } from "./notify";
+import "./mobile.css";
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -137,6 +140,13 @@ function App() {
     setSelectedPlaylistId(null);
     setSelectedArtist(null);
     setTab("home");
+  };
+
+  // Schimbarea paginii, folosită de meniul din stânga și de bara de jos (telefon)
+  const changeTab = (t: Tab) => {
+    setSelectedArtist(null);
+    setTab(t);
+    if (t === "playlists") setSelectedPlaylistId(null);
   };
 
   const selectedPlaylist = playlists.find((p) => p.id === selectedPlaylistId) ?? null;
@@ -335,11 +345,7 @@ function App() {
 
       <Sidebar
         tab={tab}
-        onChange={(t) => {
-          setSelectedArtist(null);
-          setTab(t);
-          if (t === "playlists") setSelectedPlaylistId(null);
-        }}
+        onChange={changeTab}
         playlists={playlists}
         selectedPlaylistId={selectedPlaylistId}
         onOpenPlaylist={(id) => {
@@ -354,6 +360,9 @@ function App() {
       <main className="main-view">
         <div className="main-inner">
           <div className="user-bar">
+            <button className="user-add mobile-only" onClick={() => changeTab("add")}>
+              ＋ Adaugă
+            </button>
             <span className="user-name">{user}</span>
             <button className="user-logout" onClick={handleLogout}>
               Ieși din cont
@@ -396,6 +405,15 @@ function App() {
                   setTab("home");
                   loadTracks();
                 }}
+              />
+            )}
+
+            {!showArtist && tab === "stats" && (
+              <StatsPage
+                currentId={current?.id ?? null}
+                refreshKey={current?.id ?? null}
+                onSelect={jumpTo}
+                onArtistClick={setSelectedArtist}
               />
             )}
 
@@ -526,6 +544,8 @@ function App() {
         onOpenFullscreen={() => setFullscreen(true)}
       />
 
+      <MobileNav tab={tab} onChange={changeTab} />
+
       {editing && (
         <EditTrackModal
           key={editing.id}
@@ -536,17 +556,26 @@ function App() {
       )}
 
       {current && (
-        <Player
-          track={current}
-          shuffle={shuffle}
-          repeat={repeat}
-          replayTick={replayTick}
-          onToggleShuffle={() => setShuffle((s) => !s)}
-          onCycleRepeat={cycleRepeat}
-          onPlayingChange={setIsPlaying}
-          onPrev={goPrev}
-          onNext={goNext}
-        />
+        // Click pe coperta sau pe titlul din player deschide ecranul mare
+        <div
+          className="player-host"
+          style={{ display: "contents" }}
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest(".player-left-info")) setFullscreen(true);
+          }}
+        >
+          <Player
+            track={current}
+            shuffle={shuffle}
+            repeat={repeat}
+            replayTick={replayTick}
+            onToggleShuffle={() => setShuffle((s) => !s)}
+            onCycleRepeat={cycleRepeat}
+            onPlayingChange={setIsPlaying}
+            onPrev={goPrev}
+            onNext={goNext}
+          />
+        </div>
       )}
 
       {fullscreen && current && (

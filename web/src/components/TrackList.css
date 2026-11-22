@@ -83,6 +83,10 @@
     z-index: 20;
 }
 
+.spotify-track-text {
+    min-width: 0;
+}
+
 /* ---------- Inimioara ---------- */
 .track-like-btn {
     display: flex;
@@ -130,4 +134,238 @@
 .artist-link:hover {
     color: #fff;
     text-decoration: underline;
+}
+
+/* ---------- Butonul „⋯" (doar pe telefon) ---------- */
+.track-more-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    color: var(--text);
+    font-size: 22px;
+    line-height: 1;
+    letter-spacing: 1px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.track-more-btn:active {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- Panoul care urcă de jos ---------- */
+.track-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+    cursor: default;
+    animation: sheet-fade 0.2s ease both;
+}
+
+.track-sheet {
+    width: 100%;
+    max-width: 520px;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 6px 10px calc(16px + env(safe-area-inset-bottom));
+    background: #18181b;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
+    animation: sheet-up 0.25s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.track-sheet-grip {
+    width: 40px;
+    height: 4px;
+    margin: 6px auto 10px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.track-sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 8px 14px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.track-sheet-head .cover {
+    width: 48px;
+    height: 48px;
+}
+
+.track-sheet-name {
+    font-weight: 700;
+    color: var(--text-h);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.track-sheet-artist {
+    font-size: 13px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.track-sheet-label {
+    padding: 12px 12px 4px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+}
+
+.track-sheet-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 12px;
+    background: none;
+    border: none;
+    border-radius: 10px;
+    color: var(--text-h);
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.track-sheet-item:hover,
+.track-sheet-item:active {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.track-sheet-icon {
+    width: 20px;
+    text-align: center;
+    color: var(--text);
+}
+
+.track-sheet-icon.check {
+    color: var(--accent);
+}
+
+.track-sheet-item.danger {
+    color: #ff6b6b;
+}
+
+.track-sheet-item.danger .track-sheet-icon {
+    color: #ff6b6b;
+}
+
+.track-sheet-cancel {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-h);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@keyframes sheet-fade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes sheet-up {
+    from {
+        transform: translateY(100%);
+    }
+
+    to {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .track-sheet-backdrop,
+    .track-sheet {
+        animation: none;
+    }
+}
+
+/* ---------- Telefon: rânduri curate, ca la Spotify ---------- */
+@media (max-width: 860px) {
+    .shell .spotify-track-item {
+        padding: 8px 4px 8px 8px;
+        gap: 6px;
+    }
+
+    .shell .spotify-track-info {
+        flex: 1;
+        min-width: 0;
+        gap: 12px;
+    }
+
+    .shell .spotify-track-index {
+        display: none;
+    }
+
+    .shell .spotify-track-info .cover {
+        width: 48px;
+        height: 48px;
+    }
+
+    .shell .spotify-track-text {
+        flex: 1;
+    }
+
+    .shell .spotify-track-name,
+    .shell .spotify-track-artist {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .shell .spotify-track-name {
+        font-size: 15px;
+    }
+
+    .shell .spotify-track-artist {
+        font-size: 13px;
+    }
+
+    .shell .track-actions {
+        flex-shrink: 0;
+        gap: 0;
+    }
+
+    /* durata și butoanele mici se mută în panoul „⋯" */
+    .shell .track-actions .track-duration,
+    .shell .track-actions .track-menu-btn,
+    .shell .track-actions .spotify-delete-btn,
+    .shell .track-actions .track-menu {
+        display: none;
+    }
+
+    .track-more-btn {
+        display: inline-flex;
+    }
 }

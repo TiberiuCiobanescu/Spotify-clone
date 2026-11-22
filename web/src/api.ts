@@ -209,3 +209,26 @@ export async function getRecent(): Promise<Track[]> {
   if (!res.ok) throw new Error("Nu pot încărca istoricul.");
   return res.json();
 }
+
+// ---------- Statistici ----------
+
+export type TopTrack = { track: Track; plays: number };
+export type TopArtist = { name: string; plays: number };
+export type DayCount = { date: string; plays: number };
+export type Stats = {
+  days: number;
+  plays: number;
+  minutes: number;
+  distinctTracks: number;
+  distinctArtists: number;
+  topTracks: TopTrack[];
+  topArtists: TopArtist[];
+  perDay: DayCount[];
+};
+
+// days = 7, 30 sau 0 (tot timpul)
+export async function getStats(days: number): Promise<Stats> {
+  const res = await authFetch(`http://localhost:8080/api/stats?days=${days}`);
+  if (!res.ok) throw new Error("Nu am putut încărca statisticile");
+  return res.json();
+}
