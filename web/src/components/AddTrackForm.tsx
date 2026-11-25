@@ -1,117 +1,297 @@
-import { useState } from "react";
-import { addTrack, analyzeMp3 } from "../api";
+import { useRef, useState } from "react";
+import "./AddTrackForm.css";
+import { addTrackWithProgress, analyzeMp3 } from "../api";
 
 type Props = { onAdded: () => void };
 
+type Status = "analyzing" | "ready" | "uploading" | "done" | "error";
+
+type Item = {
+  key: string;
+  file: File;
+  title: string;
+  artist: string;
+  duration: number | null;
+  hasEmbeddedCover: boolean;
+  cover: File | null;
+  status: Status;
+  progress: number; // 0..1
+  note: string | null; // eroare sau avertisment
+};
+
+const COVER_WARNING = "Piesa a fost adăugată, dar poza nu s-a încărcat.";
+
 const formatDuration = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
+const formatSize = (bytes: number) =>
+  bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+const isMp3 = (f: File) => /\.mp3$/i.test(f.name) || f.type === "audio/mpeg";
+
+const baseName = (f: File) => f.name.replace(/\.mp3$/i, "");
+
+let nextKey = 0;
+
 export default function AddTrackForm({ onAdded }: Props) {
-  const [title, setTitle] = useState("");
-  const [artist, setArtist] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [cover, setCover] = useState<File | null>(null);
-  const [duration, setDuration] = useState<number | null>(null);
-  const [hasEmbeddedCover, setHasEmbeddedCover] = useState(false);
-  const [message, setMessage] = useState("");
+  const [items, setItems] = useState<Item[]>([]);
+  const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dragDepth = useRef(0); // dragenter/dragleave se declanșează și pe elementele din interior
 
-  // Când alegi MP3-ul, completăm singuri titlul, artistul și durata
-  const handleFile = async (f: File | null) => {
-    setFile(f);
-    setDuration(null);
-    setHasEmbeddedCover(false);
-    if (!f) return;
+  const update = (key: string, patch: Partial<Item>) =>
+    setItems((list) => list.map((it) => (it.key === key ? { ...it, ...patch } : it)));
 
-    setMessage("Citesc informațiile din fișier...");
-    const info = await analyzeMp3(f);
-    setMessage("");
+  const remove = (key: string) => setItems((list) => list.filter((it) => it.key !== key));
 
-    // dacă nu există etichetă de titlu, folosim numele fișierului
-    const fallbackTitle = f.name.replace(/\.mp3$/i, "");
-    setTitle((current) => (current.trim() ? current : info?.title ?? fallbackTitle));
-    if (info?.artist) setArtist((current) => (current.trim() ? current : info.artist ?? ""));
-    setDuration(info?.durationSeconds ?? null);
-    setHasEmbeddedCover(info?.hasCover ?? false);
+  // Adaugă fișierele în listă și citește din fiecare titlul, artistul, durata și coperta
+  const addFiles = (files: FileList | File[]) => {
+    const all = Array.from(files);
+    const mp3s = all.filter(isMp3);
+    const skipped = all.length - mp3s.length;
+    setMessage(
+      skipped > 0
+        ? `Am sărit peste ${skipped} ${skipped === 1 ? "fișier care nu e MP3" : "fișiere care nu sunt MP3"}.`
+        : ""
+    );
+
+    const fresh: Item[] = mp3s.map((file) => ({
+      key: `f${nextKey++}`,
+      file,
+      title: baseName(file),
+      artist: "",
+      duration: null,
+      hasEmbeddedCover: false,
+      cover: null,
+      status: "analyzing",
+      progress: 0,
+      note: null,
+    }));
+    setItems((list) => [...list, ...fresh]);
+
+    fresh.forEach(async (it) => {
+      const info = await analyzeMp3(it.file);
+      setItems((list) =>
+        list.map((x) => {
+          if (x.key !== it.key) return x;
+          return {
+            ...x,
+            // nu suprascriem ce a scris deja utilizatorul
+            title: x.title === baseName(x.file) ? info?.title?.trim() || x.title : x.title,
+            artist: x.artist.trim() ? x.artist : info?.artist?.trim() ?? "",
+            duration: info?.durationSeconds ?? null,
+            hasEmbeddedCover: info?.hasCover ?? false,
+            status: x.status === "analyzing" ? "ready" : x.status,
+          };
+        })
+      );
+    });
   };
 
-  const handleSubmit = async () => {
-    if (!title.trim()) {
-      setMessage("Titlul este obligatoriu.");
+  const pending = items.filter((it) => it.status === "ready" || it.status === "error");
+  const analyzing = items.some((it) => it.status === "analyzing");
+
+  // Încarcă piesele una câte una, fiecare cu bara ei de progres
+  const uploadAll = async () => {
+    if (pending.length === 0) return;
+    if (pending.some((it) => !it.title.trim())) {
+      setMessage("Fiecare piesă trebuie să aibă un titlu.");
       return;
     }
-    if (!file) {
-      setMessage("Alege un fișier MP3.");
-      return;
-    }
+
     setBusy(true);
-    setMessage("Se încarcă...");
+    setMessage("");
+    let failed = 0;
 
-    const error = await addTrack(title, artist, file, cover, duration);
-    setBusy(false);
-    if (error) {
-      setMessage(error);
-      return;
+    for (const it of pending) {
+      update(it.key, { status: "uploading", progress: 0, note: null });
+      const error = await addTrackWithProgress(
+        it.title.trim(),
+        it.artist.trim(),
+        it.file,
+        it.cover,
+        it.duration,
+        (p) => update(it.key, { progress: p })
+      );
+      if (error && error !== COVER_WARNING) {
+        failed++;
+        update(it.key, { status: "error", note: error });
+      } else {
+        update(it.key, { status: "done", progress: 1, note: error });
+      }
     }
 
-    setTitle("");
-    setArtist("");
-    setFile(null);
-    setCover(null);
-    setDuration(null);
-    setHasEmbeddedCover(false);
-    setMessage("");
-    onAdded();
+    setBusy(false);
+    if (failed === 0) {
+      setMessage(
+        pending.length === 1 ? "Piesa a fost adăugată." : `Toate cele ${pending.length} piese au fost adăugate.`
+      );
+      setTimeout(onAdded, 900); // lăsăm o clipă să se vadă ✓, apoi mergem la Acasă
+    } else {
+      setMessage(`${failed} ${failed === 1 ? "piesă nu s-a" : "piese nu s-au"} încărcat. Poți încerca din nou.`);
+    }
   };
 
-  const label = { display: "block", fontSize: 13, color: "var(--text)", marginBottom: 6 } as const;
+  const openPicker = () => {
+    if (!busy) inputRef.current?.click();
+  };
 
   return (
-    <div className="spotify-form-card">
-      <h2 style={{ fontSize: "20px", marginBottom: "16px" }}>Încărcare Piesă Nouă</h2>
+    <div className="spotify-form-card upload-card">
+      <h2 className="upload-heading">Încarcă piese noi</h2>
 
-      <label style={label}>Fișier audio (MP3)</label>
-      <input
-        type="file"
-        accept=".mp3,audio/mpeg"
-        onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
-        style={{ marginBottom: "6px", color: "var(--text)" }}
-      />
-      {file && (
-        <p style={{ margin: "0 0 16px", fontSize: 13, color: "var(--text)" }}>
-          {duration !== null && <>Durată: {formatDuration(duration)}</>}
-          {hasEmbeddedCover && <> • Poza de copertă a fost găsită în fișier</>}
-        </p>
+      <div
+        className={`dropzone ${dragOver ? "over" : ""} ${busy ? "disabled" : ""}`}
+        role="button"
+        tabIndex={0}
+        aria-label="Alege sau trage fișiere MP3"
+        onClick={openPicker}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openPicker();
+          }
+        }}
+        onDragEnter={(e) => {
+          e.preventDefault();
+          dragDepth.current++;
+          setDragOver(true);
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = busy ? "none" : "copy";
+        }}
+        onDragLeave={() => {
+          dragDepth.current--;
+          if (dragDepth.current <= 0) {
+            dragDepth.current = 0;
+            setDragOver(false);
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          dragDepth.current = 0;
+          setDragOver(false);
+          if (!busy && e.dataTransfer.files.length > 0) addFiles(e.dataTransfer.files);
+        }}
+      >
+        <div className="dropzone-icon">♫</div>
+        <div className="dropzone-title">{dragOver ? "Dă drumul aici" : "Trage fișierele MP3 aici"}</div>
+        <div className="dropzone-sub">sau apasă ca să le alegi · poți alege mai multe odată</div>
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".mp3,audio/mpeg"
+          multiple
+          hidden
+          onChange={(e) => {
+            if (e.target.files) addFiles(e.target.files);
+            e.target.value = ""; // ca să poți alege din nou același fișier
+          }}
+        />
+      </div>
+
+      {items.length > 0 && (
+        <div className="upload-list">
+          {items.map((it) => {
+            const percent = Math.round(it.progress * 100);
+            const editable = it.status === "ready" || it.status === "error";
+            return (
+              <div key={it.key} className={`upload-item ${it.status}`}>
+                <div className="upload-item-head">
+                  <div className="upload-file">
+                    <span className="upload-file-name">{it.file.name}</span>
+                    <span className="upload-file-meta">
+                      {formatSize(it.file.size)}
+                      {it.duration !== null && ` · ${formatDuration(it.duration)}`}
+                      {it.hasEmbeddedCover && " · are copertă"}
+                    </span>
+                  </div>
+                  {it.status === "done" ? (
+                    <span className="upload-done" aria-label="Încărcată">
+                      ✓
+                    </span>
+                  ) : (
+                    it.status !== "uploading" && (
+                      <button
+                        className="upload-remove"
+                        onClick={() => remove(it.key)}
+                        disabled={busy}
+                        title="Scoate din listă"
+                      >
+                        ✕
+                      </button>
+                    )
+                  )}
+                </div>
+
+                {it.status === "analyzing" && <div className="upload-note">Citesc informațiile din fișier...</div>}
+
+                {editable && (
+                  <div className="upload-fields">
+                    <input
+                      className="spotify-input"
+                      placeholder="Titlul piesei..."
+                      value={it.title}
+                      onChange={(e) => update(it.key, { title: e.target.value })}
+                      disabled={busy}
+                    />
+                    <input
+                      className="spotify-input"
+                      placeholder="Numele artistului..."
+                      value={it.artist}
+                      onChange={(e) => update(it.key, { artist: e.target.value })}
+                      disabled={busy}
+                    />
+                    <label className={`upload-cover-btn ${busy ? "disabled" : ""}`}>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        hidden
+                        disabled={busy}
+                        onChange={(e) => update(it.key, { cover: e.target.files?.[0] ?? null })}
+                      />
+                      {it.cover
+                        ? `🖼 ${it.cover.name}`
+                        : it.hasEmbeddedCover
+                          ? "🖼 Schimbă coperta (opțional)"
+                          : "🖼 Adaugă copertă (opțional)"}
+                    </label>
+                  </div>
+                )}
+
+                {(it.status === "uploading" || it.status === "done") && (
+                  <div className="upload-progress">
+                    <div className="upload-progress-bar">
+                      <div className="upload-progress-fill" style={{ width: `${percent}%` }} />
+                    </div>
+                    <span className="upload-progress-text">
+                      {it.status === "done" ? "Gata" : percent >= 100 ? "Se procesează..." : `${percent}%`}
+                    </span>
+                  </div>
+                )}
+
+                {it.note && <div className={`upload-note ${it.status === "error" ? "error" : "warning"}`}>{it.note}</div>}
+              </div>
+            );
+          })}
+        </div>
       )}
 
-      <input
-        placeholder="Titlul piesei..."
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        className="spotify-input"
-      />
-      <input
-        placeholder="Numele artistului..."
-        value={artist}
-        onChange={(e) => setArtist(e.target.value)}
-        className="spotify-input"
-      />
-
-      <label style={label}>
-        Poză de copertă (opțional, JPG, PNG sau WebP)
-        {hasEmbeddedCover && " — fișierul are deja una; o folosim dacă nu alegi alta"}
-      </label>
-      <input
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        onChange={(e) => setCover(e.target.files?.[0] ?? null)}
-        style={{ marginBottom: "16px", color: "var(--text)" }}
-      />
-
-      <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-        <button onClick={handleSubmit} disabled={busy} className="spotify-btn-primary">
-          Încarcă în Librărie
+      <div className="upload-actions">
+        <button
+          onClick={uploadAll}
+          disabled={busy || analyzing || pending.length === 0}
+          className="spotify-btn-primary"
+        >
+          {busy
+            ? "Se încarcă..."
+            : pending.length > 1
+              ? `Încarcă ${pending.length} piese`
+              : "Încarcă în Librărie"}
         </button>
-        {message && <span style={{ fontSize: "14px", color: "var(--text)" }}>{message}</span>}
+        {message && <span className="upload-message">{message}</span>}
       </div>
     </div>
   );

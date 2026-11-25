@@ -232,3 +232,75 @@ export async function getStats(days: number): Promise<Stats> {
   if (!res.ok) throw new Error("Nu am putut încărca statisticile");
   return res.json();
 }
+
+/* ---------- Încărcare cu progres ---------- */
+
+// Ca authFetch, dar cu XMLHttpRequest, ca să putem afla cât s-a încărcat
+function uploadWithProgress(
+  url: string,
+  body: FormData,
+  onProgress?: (fraction: number) => void
+): Promise<{ ok: boolean; status: number }> {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    const token = getToken();
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
+    };
+    xhr.onload = () => {
+      if (xhr.status === 401) {
+        clearSession();
+        window.dispatchEvent(new Event("auth-expired"));
+      }
+      resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status });
+    };
+    xhr.onerror = () => resolve({ ok: false, status: 0 });
+    xhr.send(body);
+  });
+}
+
+// Creează piesa, încarcă MP3-ul (cu progres) și, opțional, poza.
+// Returnează un mesaj de eroare, sau null dacă totul a mers.
+export async function addTrackWithProgress(
+  title: string,
+  artist: string,
+  file: File,
+  cover: File | null,
+  durationSeconds: number | null,
+  onProgress: (fraction: number) => void
+): Promise<string | null> {
+  let created: Track;
+  try {
+    const createRes = await authFetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, artist, durationSeconds }),
+    });
+    if (!createRes.ok) return "Eroare la crearea piesei.";
+    created = await createRes.json();
+  } catch {
+    return "Nu mă pot conecta la server. Rulează backend-ul?";
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+  const upload = await uploadWithProgress(`${API}/${created.id}/upload`, formData, onProgress);
+  if (!upload.ok) {
+    // nu lăsăm în librărie o piesă fără fișier
+    await deleteTrack(created.id).catch(() => false);
+    if (upload.status === 413) return "Fișierul e prea mare pentru server.";
+    if (upload.status === 0) return "Conexiunea s-a întrerupt. Încearcă din nou.";
+    return "Încărcarea fișierului a eșuat.";
+  }
+
+  if (cover) {
+    const coverData = new FormData();
+    coverData.append("file", cover);
+    const coverRes = await authFetch(`${API}/${created.id}/cover`, { method: "POST", body: coverData });
+    if (!coverRes.ok) return "Piesa a fost adăugată, dar poza nu s-a încărcat.";
+  }
+
+  return null;
+}

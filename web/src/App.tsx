@@ -33,6 +33,15 @@ import ArtistPage from "./components/ArtistPage";
 import RecentRow from "./components/RecentRow";
 import StatsPage from "./components/StatsPage";
 import MobileNav from "./components/MobileNav";
+import SortBar, {
+  type SortDir,
+  type SortKey,
+  SORT_DIRS,
+  SORT_KEYS,
+  loadPref,
+  savePref,
+  sortTracks,
+} from "./components/SortBar";
 import { trackHasArtist } from "./artists";
 import "./layout.css";
 import "./accent.css";
@@ -74,6 +83,11 @@ function App() {
   const [queue, setQueue] = useState<Track[]>([]);
   // Ultima piesă pornită din listă (nu din coadă): de aici continuăm după ce se golește coada
   const [contextId, setContextId] = useState<number | null>(null);
+
+  // Sortare și filtru, păstrate în browser
+  const [sortKey, setSortKey] = useState<SortKey>(() => loadPref("sortKey", SORT_KEYS, "added"));
+  const [sortDir, setSortDir] = useState<SortDir>(() => loadPref("sortDir", SORT_DIRS, "asc"));
+  const [mineOnly, setMineOnly] = useState(() => loadPref("mineOnly", ["true", "false"], "false") === "true");
 
   const shellRef = useRef<HTMLDivElement>(null);
 
@@ -156,6 +170,18 @@ function App() {
     if (t === "playlists") setSelectedPlaylistId(null);
   };
 
+  const handleSort = (key: SortKey, dir: SortDir) => {
+    setSortKey(key);
+    setSortDir(dir);
+    savePref("sortKey", key);
+    savePref("sortDir", dir);
+  };
+
+  const handleMineOnly = (value: boolean) => {
+    setMineOnly(value);
+    savePref("mineOnly", String(value));
+  };
+
   const selectedPlaylist = playlists.find((p) => p.id === selectedPlaylistId) ?? null;
 
   // Piesele apreciate; id-urile se iau din lista principală, ca inimioara să fie la fel peste tot
@@ -176,6 +202,13 @@ function App() {
     visibleTracks = tracks.filter((t) => t.liked);
   } else if (tab === "playlists") {
     visibleTracks = selectedPlaylist ? selectedPlaylist.tracks : [];
+  }
+
+  // Sortarea și filtrul se aplică peste tot, mai puțin în playlisturi (acolo contează ordinea lor)
+  const sortable = selectedArtist !== null || tab !== "playlists";
+  if (sortable) {
+    if (mineOnly) visibleTracks = visibleTracks.filter((t) => t.owner === user);
+    visibleTracks = sortTracks(visibleTracks, sortKey, sortDir);
   }
 
   const playable = visibleTracks.filter((t) => t.filePath);
@@ -400,6 +433,20 @@ function App() {
       ? `playlists-${selectedPlaylistId ?? "all"}`
       : tab;
 
+  // Rândul cu sortare și filtru, deasupra listelor
+  const sortBar = (
+    <SortBar
+      sortKey={sortKey}
+      sortDir={sortDir}
+      onSort={handleSort}
+      mineOnly={mineOnly}
+      onMineOnly={handleMineOnly}
+      count={visibleTracks.length}
+    />
+  );
+
+  const emptyFiltered = mineOnly ? "Nicio piesă de-a ta aici. Oprește „Doar ale mele” ca să le vezi pe toate." : undefined;
+
   return (
     <div ref={shellRef} className={`shell ${current ? "has-player" : ""}`}>
       {showSplash && <SplashScreen onDone={hideSplash} />}
@@ -440,6 +487,7 @@ function App() {
                 onBack={() => setSelectedArtist(null)}
                 onPlay={() => playable.length > 0 && jumpTo(playable[0])}
               >
+                {sortBar}
                 {loadingTracks ? (
                   <TrackListSkeleton rows={3} />
                 ) : (
@@ -457,6 +505,7 @@ function App() {
                     onAddToQueue={addToQueue}
                     playlists={playlists}
                     onTogglePlaylist={handleTogglePlaylist}
+                    emptyText={emptyFiltered}
                   />
                 )}
               </ArtistPage>
@@ -517,6 +566,7 @@ function App() {
                 )}
 
                 <h2 className="section-title">Toate piesele</h2>
+                {sortBar}
                 {loadingTracks ? (
                   <TrackListSkeleton />
                 ) : (
@@ -534,6 +584,7 @@ function App() {
                     onAddToQueue={addToQueue}
                     playlists={playlists}
                     onTogglePlaylist={handleTogglePlaylist}
+                    emptyText={emptyFiltered}
                   />
                 )}
               </>
@@ -542,9 +593,7 @@ function App() {
             {!showArtist && tab === "liked" && (
               <>
                 <h1 className="greeting">Piese apreciate</h1>
-                <p className="section-sub">
-                  {likedIds.size} {likedIds.size === 1 ? "piesă" : "piese"}
-                </p>
+                {sortBar}
                 {loadingTracks ? (
                   <TrackListSkeleton rows={4} />
                 ) : (
@@ -561,7 +610,10 @@ function App() {
                     onAddToQueue={addToQueue}
                     playlists={playlists}
                     onTogglePlaylist={handleTogglePlaylist}
-                    emptyText="Încă nu ai apreciat nicio piesă. Apasă ♡ pe o piesă ca să o găsești aici."
+                    emptyText={
+                      emptyFiltered ??
+                      "Încă nu ai apreciat nicio piesă. Apasă ♡ pe o piesă ca să o găsești aici."
+                    }
                   />
                 )}
               </>
@@ -575,8 +627,9 @@ function App() {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="spotify-input"
-                  style={{ marginBottom: "20px" }}
+                  style={{ marginBottom: "14px" }}
                 />
+                {sortBar}
                 {loadingTracks ? (
                   <TrackListSkeleton rows={4} />
                 ) : (
@@ -594,6 +647,7 @@ function App() {
                     onAddToQueue={addToQueue}
                     playlists={playlists}
                     onTogglePlaylist={handleTogglePlaylist}
+                    emptyText={emptyFiltered}
                   />
                 )}
               </>
