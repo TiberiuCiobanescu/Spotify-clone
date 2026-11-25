@@ -1,5 +1,7 @@
+import { useState } from "react";
 import type { Track } from "../types";
 import Cover from "./Cover";
+import "./Queue.css";
 
 type Props = {
   track: Track | null;
@@ -8,6 +10,11 @@ type Props = {
   upcoming: Track[];
   onSelect: (track: Track) => void;
   onOpenFullscreen?: () => void;
+  queue: Track[];
+  onPlayFromQueue: (index: number) => void;
+  onRemoveFromQueue: (index: number) => void;
+  onMoveInQueue: (from: number, to: number) => void;
+  onClearQueue: () => void;
 };
 
 export default function NowPlaying({
@@ -17,7 +24,21 @@ export default function NowPlaying({
   upcoming,
   onSelect,
   onOpenFullscreen,
+  queue,
+  onPlayFromQueue,
+  onRemoveFromQueue,
+  onMoveInQueue,
+  onClearQueue,
 }: Props) {
+  // Tragerea pieselor în coadă (drag & drop)
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
+
+  const endDrag = () => {
+    setDragIndex(null);
+    setOverIndex(null);
+  };
+
   if (!track) {
     return (
       <aside className="now-playing">
@@ -49,9 +70,64 @@ export default function NowPlaying({
       <h2 className="np-title">{track.title}</h2>
       <p className="np-artist">{track.artist ?? "Artist Necunoscut"}</p>
 
-      <div className="np-label">{shuffle ? "Ordine aleatorie" : "Următoarele"}</div>
+      {queue.length > 0 && (
+        <>
+          <div className="np-queue-head">
+            <div className="np-label">Urmează în coadă</div>
+            <button className="np-queue-clear" onClick={onClearQueue} title="Scoate toate piesele din coadă">
+              Golește
+            </button>
+          </div>
 
-      {!shuffle && upcoming.length === 0 && <p className="np-muted">Nu mai sunt piese în coadă.</p>}
+          <div className="np-queue">
+            {queue.map((t, i) => (
+              <div
+                key={`${t.id}-${i}`}
+                className={`np-queue-item ${dragIndex === i ? "dragging" : ""} ${
+                  overIndex === i && dragIndex !== null && dragIndex !== i ? "drop-target" : ""
+                }`}
+                draggable
+                onDragStart={(e) => {
+                  setDragIndex(i);
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", String(i));
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (overIndex !== i) setOverIndex(i);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (dragIndex !== null && dragIndex !== i) onMoveInQueue(dragIndex, i);
+                  endDrag();
+                }}
+                onDragEnd={endDrag}
+              >
+                <span className="np-queue-handle" title="Trage ca să schimbi ordinea">
+                  ⠿
+                </span>
+                <button className="np-queue-main" onClick={() => onPlayFromQueue(i)} title={`Redă acum „${t.title}"`}>
+                  <Cover track={t} />
+                  <div className="np-up-text">
+                    <div className="np-up-title">{t.title}</div>
+                    <div className="np-up-artist">{t.artist ?? "Artist Necunoscut"}</div>
+                  </div>
+                </button>
+                <button className="np-queue-remove" onClick={() => onRemoveFromQueue(i)} title="Scoate din coadă">
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="np-label">
+        {shuffle ? "Ordine aleatorie" : queue.length > 0 ? "Apoi, din listă" : "Următoarele"}
+      </div>
+
+      {!shuffle && upcoming.length === 0 && <p className="np-muted">Nu mai sunt piese în listă.</p>}
 
       {!shuffle &&
         upcoming.map((t) => (

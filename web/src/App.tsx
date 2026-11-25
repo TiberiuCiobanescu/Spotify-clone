@@ -70,6 +70,11 @@ function App() {
   const [repeat, setRepeat] = useState<RepeatMode>("off");
   const [replayTick, setReplayTick] = useState(0);
 
+  // Coada de redare: piesele adăugate manual, cântate înaintea listei
+  const [queue, setQueue] = useState<Track[]>([]);
+  // Ultima piesă pornită din listă (nu din coadă): de aici continuăm după ce se golește coada
+  const [contextId, setContextId] = useState<number | null>(null);
+
   const shellRef = useRef<HTMLDivElement>(null);
 
   // La fiecare piesă nouă, calculăm culoarea ei și o punem pe pagină
@@ -137,6 +142,8 @@ function App() {
     setCurrent(null);
     setIsPlaying(false);
     setFullscreen(false);
+    setQueue([]);
+    setContextId(null);
     setSelectedPlaylistId(null);
     setSelectedArtist(null);
     setTab("home");
@@ -173,16 +180,35 @@ function App() {
 
   const playable = visibleTracks.filter((t) => t.filePath);
 
-  // Următoarele piese, pentru panoul din dreapta
-  const currentIndex = current ? playable.findIndex((t) => t.id === current.id) : -1;
-  const upcoming = currentIndex === -1 ? [] : playable.slice(currentIndex + 1, currentIndex + 6);
+  // Poziția în listă: piesa din listă pornită ultima (dacă acum cântă una din coadă, rămânem acolo)
+  const anchorId = contextId ?? current?.id ?? null;
+  const anchorIndex = anchorId === null ? -1 : playable.findIndex((t) => t.id === anchorId);
 
+  // Următoarele piese din listă, pentru panoul din dreapta
+  const upcoming = anchorIndex === -1 ? [] : playable.slice(anchorIndex + 1, anchorIndex + 6);
+
+  // Pornește o piesă din listă (devine noul punct de plecare)
   const jumpTo = (target: Track) => {
+    setContextId(target.id);
+    if (current && target.id === current.id) setReplayTick((n) => n + 1);
+    else setCurrent(target);
+  };
+
+  // Pornește o piesă din coadă (nu schimbă poziția în listă)
+  const playQueued = (target: Track) => {
     if (current && target.id === current.id) setReplayTick((n) => n + 1);
     else setCurrent(target);
   };
 
   const goNext = () => {
+    // Întâi coada
+    if (queue.length > 0) {
+      const [nextTrack, ...rest] = queue;
+      setQueue(rest);
+      playQueued(nextTrack);
+      return;
+    }
+
     if (!current || playable.length === 0) return;
 
     if (shuffle) {
@@ -195,8 +221,7 @@ function App() {
       return;
     }
 
-    const i = playable.findIndex((t) => t.id === current.id);
-    if (i + 1 < playable.length) jumpTo(playable[i + 1]);
+    if (anchorIndex + 1 < playable.length) jumpTo(playable[anchorIndex + 1]);
     else if (repeat === "all") jumpTo(playable[0]);
   };
 
@@ -207,6 +232,41 @@ function App() {
     else if (repeat === "all") jumpTo(playable[playable.length - 1]);
     else setReplayTick((n) => n + 1);
   };
+
+  // ---------- Coada ----------
+
+  const addToQueue = (track: Track) => {
+    if (!track.filePath) {
+      toast("Piesa nu are fișier audio.");
+      return;
+    }
+    setQueue((q) => [...q, track]);
+    toast(`„${track.title}" a fost adăugată în coadă`, "success");
+  };
+
+  // Click pe o piesă din coadă: o pornește acum și sare peste cele dinaintea ei
+  const playFromQueue = (index: number) => {
+    const target = queue[index];
+    if (!target) return;
+    setQueue((q) => q.slice(index + 1));
+    playQueued(target);
+  };
+
+  const removeFromQueue = (index: number) => {
+    setQueue((q) => q.filter((_, i) => i !== index));
+  };
+
+  const moveInQueue = (from: number, to: number) => {
+    setQueue((q) => {
+      if (from < 0 || from >= q.length || to < 0 || to >= q.length) return q;
+      const next = [...q];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+  };
+
+  const clearQueue = () => setQueue([]);
 
   // Play / pauză din ecranul mare: trimitem aceeași tastă (Spațiu) pe care o ascultă playerul
   const togglePlay = () => {
@@ -229,6 +289,7 @@ function App() {
       setIsPlaying(false);
       setFullscreen(false);
     }
+    setQueue((q) => q.filter((t) => t.id !== id));
     toast("Piesă ștearsă", "success");
     loadTracks();
     loadPlaylists();
@@ -283,6 +344,7 @@ function App() {
       else toast("Titlul s-a salvat, dar poza nu s-a încărcat.");
     }
     setTracks((prev) => prev.map((t) => (t.id === result.id ? result : t)));
+    setQueue((q) => q.map((t) => (t.id === result.id ? result : t)));
     if (current?.id === result.id) setCurrent(result);
     loadPlaylists(); // playlisturile păstrează o copie a piesei
     loadRecent();
@@ -392,6 +454,7 @@ function App() {
                     onEdit={setEditing}
                     onDelete={handleDelete}
                     onArtistClick={setSelectedArtist}
+                    onAddToQueue={addToQueue}
                     playlists={playlists}
                     onTogglePlaylist={handleTogglePlaylist}
                   />
@@ -436,6 +499,7 @@ function App() {
                   onToggleLike={handleToggleLike}
                   onRemove={handleRemoveFromPlaylist}
                   onArtistClick={setSelectedArtist}
+                  onAddToQueue={addToQueue}
                   emptyText="Playlistul e gol. Adaugă piese cu butonul ＋ din tab-ul Acasă."
                 />
               </PlaylistsView>
@@ -467,6 +531,7 @@ function App() {
                     onEdit={setEditing}
                     onDelete={handleDelete}
                     onArtistClick={setSelectedArtist}
+                    onAddToQueue={addToQueue}
                     playlists={playlists}
                     onTogglePlaylist={handleTogglePlaylist}
                   />
@@ -493,6 +558,7 @@ function App() {
                     onToggleLike={handleToggleLike}
                     onEdit={setEditing}
                     onArtistClick={setSelectedArtist}
+                    onAddToQueue={addToQueue}
                     playlists={playlists}
                     onTogglePlaylist={handleTogglePlaylist}
                     emptyText="Încă nu ai apreciat nicio piesă. Apasă ♡ pe o piesă ca să o găsești aici."
@@ -525,6 +591,7 @@ function App() {
                     onEdit={setEditing}
                     onDelete={handleDelete}
                     onArtistClick={setSelectedArtist}
+                    onAddToQueue={addToQueue}
                     playlists={playlists}
                     onTogglePlaylist={handleTogglePlaylist}
                   />
@@ -542,6 +609,11 @@ function App() {
         upcoming={upcoming}
         onSelect={jumpTo}
         onOpenFullscreen={() => setFullscreen(true)}
+        queue={queue}
+        onPlayFromQueue={playFromQueue}
+        onRemoveFromQueue={removeFromQueue}
+        onMoveInQueue={moveInQueue}
+        onClearQueue={clearQueue}
       />
 
       <MobileNav tab={tab} onChange={changeTab} />

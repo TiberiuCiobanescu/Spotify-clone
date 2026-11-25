@@ -14,6 +14,7 @@ type Props = {
   onDelete?: (id: number) => void; // șterge piesa definitiv
   onRemove?: (id: number) => void; // scoate piesa dintr-un playlist
   onArtistClick?: (name: string) => void; // deschide pagina artistului
+  onAddToQueue?: (track: Track) => void; // adaugă piesa în coada de redare
   playlists?: Playlist[];
   onTogglePlaylist?: (trackId: number, playlist: Playlist) => void;
   likedIds?: Set<number>;
@@ -51,6 +52,7 @@ export default function TrackList({
   onDelete,
   onRemove,
   onArtistClick,
+  onAddToQueue,
   playlists,
   onTogglePlaylist,
   likedIds,
@@ -113,6 +115,8 @@ export default function TrackList({
   };
 
   const isMine = (t: Track) => !!currentUser && t.owner === currentUser; // doar proprietarul poate edita/șterge
+  const canQueue = (t: Track) => !!onAddToQueue && !!t.filePath;
+  const hasPlaylistMenu = !!playlists && !!onTogglePlaylist;
   const sheetTrack = sheetId === null ? null : tracks.find((t) => t.id === sheetId) ?? null;
   const closeSheet = () => setSheetId(null);
 
@@ -123,8 +127,9 @@ export default function TrackList({
           const isSelected = currentId === t.id;
           const liked = likedIds?.has(t.id) ?? false;
           const mine = isMine(t);
+          const showPlusMenu = hasPlaylistMenu || canQueue(t);
           const hasMore =
-            (!!onEdit && mine) || (!!playlists && !!onTogglePlaylist) || !!onRemove || (!!onDelete && mine);
+            (!!onEdit && mine) || hasPlaylistMenu || canQueue(t) || !!onRemove || (!!onDelete && mine);
           return (
             <div
               key={t.id}
@@ -174,34 +179,51 @@ export default function TrackList({
                   </button>
                 )}
 
-                {playlists && onTogglePlaylist && (
+                {showPlusMenu && (
                   <>
                     <button
                       className="track-menu-btn"
-                      title="Adaugă în playlist"
+                      title={hasPlaylistMenu ? "Adaugă în coadă sau în playlist" : "Adaugă în coadă"}
                       onClick={() => setOpenMenu(openMenu === t.id ? null : t.id)}
                     >
                       ＋
                     </button>
                     {openMenu === t.id && (
                       <div className="track-menu">
-                        <div className="track-menu-title">Adaugă în playlist</div>
-                        {playlists.length === 0 && (
-                          <div className="track-menu-empty">Creează întâi un playlist în Biblioteca ta.</div>
+                        {canQueue(t) && (
+                          <button
+                            className="track-menu-item"
+                            onClick={() => {
+                              onAddToQueue!(t);
+                              setOpenMenu(null);
+                            }}
+                          >
+                            <span className="check">≡</span>
+                            Adaugă în coadă
+                          </button>
                         )}
-                        {playlists.map((p) => {
-                          const inList = p.tracks.some((x) => x.id === t.id);
-                          return (
-                            <button
-                              key={p.id}
-                              className="track-menu-item"
-                              onClick={() => onTogglePlaylist(t.id, p)}
-                            >
-                              <span className="check">{inList ? "✓" : ""}</span>
-                              {p.name}
-                            </button>
-                          );
-                        })}
+
+                        {hasPlaylistMenu && (
+                          <>
+                            <div className="track-menu-title">Adaugă în playlist</div>
+                            {playlists!.length === 0 && (
+                              <div className="track-menu-empty">Creează întâi un playlist în Biblioteca ta.</div>
+                            )}
+                            {playlists!.map((p) => {
+                              const inList = p.tracks.some((x) => x.id === t.id);
+                              return (
+                                <button
+                                  key={p.id}
+                                  className="track-menu-item"
+                                  onClick={() => onTogglePlaylist!(t.id, p)}
+                                >
+                                  <span className="check">{inList ? "✓" : ""}</span>
+                                  {p.name}
+                                </button>
+                              );
+                            })}
+                          </>
+                        )}
                       </div>
                     )}
                   </>
@@ -262,6 +284,19 @@ export default function TrackList({
               </div>
             </div>
 
+            {canQueue(sheetTrack) && (
+              <button
+                className="track-sheet-item"
+                onClick={() => {
+                  closeSheet();
+                  onAddToQueue!(sheetTrack);
+                }}
+              >
+                <span className="track-sheet-icon">≡</span>
+                Adaugă în coadă
+              </button>
+            )}
+
             {onEdit && isMine(sheetTrack) && (
               <button
                 className="track-sheet-item"
@@ -275,19 +310,19 @@ export default function TrackList({
               </button>
             )}
 
-            {playlists && onTogglePlaylist && (
+            {hasPlaylistMenu && (
               <>
                 <div className="track-sheet-label">Adaugă în playlist</div>
-                {playlists.length === 0 && (
+                {playlists!.length === 0 && (
                   <div className="track-menu-empty">Creează întâi un playlist în Biblioteca ta.</div>
                 )}
-                {playlists.map((p) => {
+                {playlists!.map((p) => {
                   const inList = p.tracks.some((x) => x.id === sheetTrack.id);
                   return (
                     <button
                       key={p.id}
                       className="track-sheet-item"
-                      onClick={() => onTogglePlaylist(sheetTrack.id, p)}
+                      onClick={() => onTogglePlaylist!(sheetTrack.id, p)}
                     >
                       <span className="track-sheet-icon check">{inList ? "✓" : "＋"}</span>
                       {p.name}
