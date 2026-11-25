@@ -1,0 +1,376 @@
+/* ---------- Butonul ☀ / ☾ (ambele teme) ---------- */
+.theme-toggle {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-h);
+    cursor: pointer;
+    transition: background 0.2s, transform 0.3s;
+}
+
+.theme-toggle:hover {
+    background: rgba(255, 255, 255, 0.16);
+    transform: rotate(20deg);
+}
+
+body,
+.main-view,
+.side-card,
+.now-playing,
+.spotify-bottom-player {
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* =====================================================================
+   Tema luminoasă: are prioritate peste stilurile vechi (care sunt închise)
+   ===================================================================== */
+
+:root[data-theme="light"],
+[data-theme="light"] body,
+[data-theme="light"] .shell {
+    --text: #5c5c68;
+    --text-h: #131318;
+    --bg: #eef0f3;
+    --code-bg: #ffffff;
+    --border: #e1e2e8;
+    --surface-hover: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] body,
+[data-theme="light"] #root {
+    background: var(--bg);
+    color: var(--text);
+}
+
+[data-theme="light"] * {
+    scrollbar-color: #c9cad2 transparent;
+}
+
+[data-theme="light"] .theme-toggle {
+    background: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .theme-toggle:hover {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+/* ---------- Coloane ---------- */
+[data-theme="light"] .main-view {
+    background:
+        linear-gradient(180deg,
+            rgba(var(--np-r, 30), var(--np-g, 215), var(--np-b, 96), 0.22) 0,
+            rgba(255, 255, 255, 0) 340px),
+        var(--code-bg);
+}
+
+[data-theme="light"] .side-card,
+[data-theme="light"] .now-playing {
+    background: var(--code-bg);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .side-nav-item.active,
+[data-theme="light"] .library-item.active {
+    background: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .library-item:hover,
+[data-theme="light"] .library-add:hover,
+[data-theme="light"] .np-up:hover,
+[data-theme="light"] .np-queue-item:hover,
+[data-theme="light"] .np-queue-clear:hover,
+[data-theme="light"] .np-queue-remove:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .library-input {
+    background: #f6f6f8;
+    border-color: var(--border);
+    color: var(--text-h);
+}
+
+[data-theme="light"] .np-empty-icon {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+/* ---------- Bara de sus ---------- */
+[data-theme="light"] .user-name {
+    color: var(--text-h);
+}
+
+[data-theme="light"] .user-logout {
+    background: rgba(0, 0, 0, 0.06);
+    color: var(--text-h);
+    border-color: transparent;
+}
+
+[data-theme="light"] .user-logout:hover {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .user-add {
+    border-color: rgba(0, 0, 0, 0.15);
+    color: var(--text-h);
+}
+
+/* ---------- Lista de piese ---------- */
+[data-theme="light"] .spotify-track-item {
+    background: rgba(0, 0, 0, 0.02);
+}
+
+[data-theme="light"] .spotify-track-item:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .spotify-track-item.selected {
+    background: rgba(var(--np-r, 30), var(--np-g, 215), var(--np-b, 96), 0.14);
+}
+
+[data-theme="light"] .spotify-track-name {
+    color: var(--text-h);
+}
+
+[data-theme="light"] .spotify-track-artist,
+[data-theme="light"] .spotify-track-index,
+[data-theme="light"] .track-duration {
+    color: var(--text);
+}
+
+[data-theme="light"] .artist-link:hover {
+    color: var(--text-h);
+}
+
+[data-theme="light"] .track-menu,
+[data-theme="light"] .track-sheet {
+    background: #ffffff;
+    border-color: var(--border);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+}
+
+[data-theme="light"] .track-sheet-grip {
+    background: rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="light"] .track-sheet-head {
+    border-bottom-color: var(--border);
+}
+
+[data-theme="light"] .track-sheet-item:hover,
+[data-theme="light"] .track-sheet-item:active,
+[data-theme="light"] .track-more-btn:active {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .track-sheet-cancel {
+    background: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .track-sheet-backdrop {
+    background: rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- Ascultate recent ---------- */
+[data-theme="light"] .recent-card {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .recent-card:hover {
+    background: rgba(0, 0, 0, 0.07);
+}
+
+[data-theme="light"] .recent-title {
+    color: var(--text-h);
+}
+
+[data-theme="light"] .recent-artist {
+    color: var(--text);
+}
+
+/* ---------- Player ---------- */
+[data-theme="light"] .spotify-bottom-player {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .control-btn {
+    color: var(--text);
+}
+
+[data-theme="light"] .control-btn:hover {
+    color: var(--text-h);
+}
+
+[data-theme="light"] .player-progress-container {
+    color: var(--text);
+}
+
+[data-theme="light"] .progress-bar {
+    background: rgba(0, 0, 0, 0.12);
+}
+
+[data-theme="light"] .volume-slider {
+    background: linear-gradient(to right, var(--text-h) var(--v), rgba(0, 0, 0, 0.15) var(--v));
+}
+
+[data-theme="light"] .volume-slider:hover {
+    background: linear-gradient(to right, var(--accent) var(--v), rgba(0, 0, 0, 0.15) var(--v));
+}
+
+/* ---------- Formulare ---------- */
+[data-theme="light"] .spotify-input {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    color: var(--text-h);
+}
+
+[data-theme="light"] .spotify-input::placeholder {
+    color: #9a9aa6;
+}
+
+[data-theme="light"] .spotify-form-card {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+}
+
+[data-theme="light"] .dropzone {
+    border-color: rgba(0, 0, 0, 0.18);
+    background: rgba(0, 0, 0, 0.02);
+}
+
+[data-theme="light"] .dropzone:hover {
+    border-color: rgba(0, 0, 0, 0.32);
+    background: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .dropzone-icon,
+[data-theme="light"] .upload-remove:hover:not(:disabled) {
+    background: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .upload-item {
+    background: rgba(0, 0, 0, 0.03);
+    border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .upload-progress-bar {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .upload-cover-btn {
+    border-color: rgba(0, 0, 0, 0.15);
+}
+
+/* ---------- Sortare ---------- */
+[data-theme="light"] .sort-chip {
+    background: rgba(0, 0, 0, 0.06);
+    color: var(--text-h);
+}
+
+[data-theme="light"] .sort-chip:hover {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .sort-chip.active {
+    background: var(--accent);
+    color: #000;
+}
+
+/* ---------- Statistici ---------- */
+[data-theme="light"] .stats-periods {
+    background: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .stats-period {
+    color: var(--text);
+}
+
+[data-theme="light"] .stats-period:hover {
+    color: var(--text-h);
+}
+
+[data-theme="light"] .stats-period.active {
+    background: var(--text-h);
+    color: #fff;
+}
+
+[data-theme="light"] .stats-card {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .stats-card-value,
+[data-theme="light"] .stats-row-title {
+    color: var(--text-h);
+}
+
+[data-theme="light"] .stats-card-label,
+[data-theme="light"] .stats-row-sub,
+[data-theme="light"] .stats-count,
+[data-theme="light"] .stats-rank,
+[data-theme="light"] .stats-day-label,
+[data-theme="light"] .stats-empty,
+[data-theme="light"] .stats-note {
+    color: var(--text);
+}
+
+[data-theme="light"] .stats-row:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .stats-meter,
+[data-theme="light"] .stats-day-bar.empty {
+    background: rgba(0, 0, 0, 0.08);
+}
+
+/* ---------- Skeleton ---------- */
+[data-theme="light"] .skeleton-box {
+    background: linear-gradient(90deg,
+            rgba(0, 0, 0, 0.05) 25%,
+            rgba(0, 0, 0, 0.1) 50%,
+            rgba(0, 0, 0, 0.05) 75%);
+    background-size: 200% 100%;
+}
+
+[data-theme="light"] .skeleton-row {
+    background: rgba(0, 0, 0, 0.03);
+}
+
+/* ---------- Telefon ---------- */
+@media (max-width: 860px) {
+    [data-theme="light"] .mobile-nav {
+        background: rgba(255, 255, 255, 0.94);
+        border-top: 1px solid var(--border);
+    }
+
+    [data-theme="light"] .shell .spotify-bottom-player {
+        background: color-mix(in srgb, rgb(var(--np-r, 30), var(--np-g, 215), var(--np-b, 96)) 20%, #ffffff);
+        border: none;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    [data-theme="light"] .shell .play-pause-btn,
+    [data-theme="light"] .shell .play-pause-btn:hover {
+        color: var(--text-h);
+    }
+
+    [data-theme="light"] .shell .progress-bar {
+        background: rgba(0, 0, 0, 0.15);
+    }
+
+    [data-theme="light"] .shell .progress-filled {
+        background: var(--text-h);
+    }
+
+    [data-theme="light"] .shell .recent-card {
+        background: rgba(0, 0, 0, 0.05);
+    }
+}

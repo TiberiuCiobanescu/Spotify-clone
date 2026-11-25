@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import logo from "../assets/logo.png";
 import type { Playlist } from "../types";
+import PlaylistMosaic from "./PlaylistMosaic";
 
 export type Tab = "home" | "search" | "liked" | "stats" | "playlists" | "add";
 
@@ -12,13 +13,6 @@ type Props = {
   onOpenPlaylist: (id: number) => void;
   onCreatePlaylist: (name: string) => Promise<void>;
   likedCount: number;
-};
-
-// Culoare stabilă calculată din nume (aceeași logică ca la coperți)
-const hue = (text: string) => {
-  let h = 0;
-  for (const c of text) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return h;
 };
 
 function Icon({ children }: { children: ReactNode }) {
@@ -173,7 +167,6 @@ export default function Sidebar({
             <p className="library-empty">Creează primul tău playlist cu butonul ＋.</p>
           )}
           {playlists.map((p) => {
-            const h = hue(p.name);
             const active = tab === "playlists" && selectedPlaylistId === p.id;
             return (
               <button
@@ -181,12 +174,7 @@ export default function Sidebar({
                 className={`library-item ${active ? "active" : ""}`}
                 onClick={() => onOpenPlaylist(p.id)}
               >
-                <div
-                  className="library-cover"
-                  style={{ background: `linear-gradient(135deg, hsl(${h} 65% 42%), hsl(${(h + 45) % 360} 70% 22%))` }}
-                >
-                  ♫
-                </div>
+                <PlaylistMosaic playlist={p} className="library-cover" />
                 <div className="library-meta">
                   <div className="library-name">{p.name}</div>
                   <div className="library-sub">

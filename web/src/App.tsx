@@ -33,6 +33,7 @@ import ArtistPage from "./components/ArtistPage";
 import RecentRow from "./components/RecentRow";
 import StatsPage from "./components/StatsPage";
 import MobileNav from "./components/MobileNav";
+import ThemeToggle from "./components/ThemeToggle";
 import SortBar, {
   type SortDir,
   type SortKey,
@@ -50,6 +51,8 @@ import { getAccent } from "./colors";
 import Notifications from "./components/Notifications";
 import { toast, confirmDialog } from "./notify";
 import "./mobile.css";
+import "./theme.css";
+import "./theme";
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -445,7 +448,9 @@ function App() {
     />
   );
 
-  const emptyFiltered = mineOnly ? "Nicio piesă de-a ta aici. Oprește „Doar ale mele” ca să le vezi pe toate." : undefined;
+  const emptyFiltered = mineOnly
+    ? "Nicio piesă de-a ta aici. Oprește „Doar ale mele” ca să le vezi pe toate."
+    : undefined;
 
   return (
     <div ref={shellRef} className={`shell ${current ? "has-player" : ""}`}>
@@ -472,6 +477,7 @@ function App() {
             <button className="user-add mobile-only" onClick={() => changeTab("add")}>
               ＋ Adaugă
             </button>
+            <ThemeToggle />
             <span className="user-name">{user}</span>
             <button className="user-logout" onClick={handleLogout}>
               Ieși din cont

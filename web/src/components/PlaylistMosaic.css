@@ -1,0 +1,100 @@
+.mosaic {
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+    padding: 0;
+}
+
+.mosaic.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 0;
+}
+
+.mosaic.single {
+    display: block;
+}
+
+.mosaic.empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+/* Pozele umplu căsuța, fără colțuri rotunjite și umbre proprii */
+.mosaic .cover {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    box-shadow: none;
+    object-fit: cover;
+}
+
+/* litera din copertele generate, proporțională cu mărimea mozaicului */
+.mosaic.grid .cover-generated {
+    font-size: 0.5em;
+}
+
+.mosaic.single .cover-generated {
+    font-size: 1.2em;
+}
+
+/* ---------- Antetul unui playlist deschis ---------- */
+.playlist-hero {
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    margin: 8px 0 24px;
+}
+
+.playlist-hero-cover {
+    width: 180px;
+    height: 180px;
+    border-radius: 12px;
+    font-size: 64px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.playlist-hero-info {
+    min-width: 0;
+}
+
+.playlist-hero-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text);
+}
+
+.playlist-hero-name {
+    margin: 6px 0 10px;
+    font-size: clamp(28px, 5vw, 56px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--text-h);
+    overflow-wrap: anywhere;
+}
+
+.playlist-hero-meta {
+    font-size: 14px;
+    color: var(--text);
+}
+
+@media (max-width: 860px) {
+    .playlist-hero {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .playlist-hero-cover {
+        align-self: center;
+        width: min(60vw, 220px);
+        height: min(60vw, 220px);
+    }
+}
