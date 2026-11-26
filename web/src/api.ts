@@ -60,12 +60,20 @@ export const register = (username: string, password: string) => authRequest("reg
 
 /* ---------- Piese ---------- */
 
-// Stream-ul și coperta sunt publice pe server (<audio> și <img> nu pot trimite header-e)
-export const streamUrl = (id: number) => `${API}/${id}/stream`;
+// Stream-ul și coperta: pentru piesele private serverul cere tokenul în adresă
+// (<audio> și <img> nu pot trimite antetul Authorization)
+const tokenParam = (first: boolean) => {
+  const token = getToken();
+  return token ? `${first ? "?" : "&"}token=${encodeURIComponent(token)}` : "";
+};
+
+export const streamUrl = (id: number) => `${API}/${id}/stream${tokenParam(true)}`;
 
 // Adresa pozei de copertă (sau null dacă piesa nu are). ?v= forțează reîncărcarea când se schimbă poza.
 export const coverUrl = (t: Track) =>
-  t.coverPath ? `${API}/${t.id}/cover?v=${encodeURIComponent(t.coverPath)}` : null;
+  t.coverPath
+    ? `${API}/${t.id}/cover?v=${encodeURIComponent(t.coverPath)}${t.isPublic === false ? tokenParam(false) : ""}`
+    : null;
 
 export async function getTracks(): Promise<Track[]> {
   const res = await authFetch(API);
@@ -152,6 +160,12 @@ export async function updateTrack(id: number, title: string, artist: string): Pr
   return res.ok ? res.json() : null;
 }
 
+// Publică sau privată; întoarce piesa actualizată
+export async function setVisibility(id: number, isPublic: boolean): Promise<Track | null> {
+  const res = await authFetch(`${API}/${id}/visibility?public=${isPublic}`, { method: "PUT" });
+  return res.ok ? res.json() : null;
+}
+
 // Înlocuiește poza de copertă; întoarce piesa actualizată
 export async function uploadCover(id: number, file: File): Promise<Track | null> {
   const formData = new FormData();
@@ -192,12 +206,12 @@ export async function removeFromPlaylist(playlistId: number, trackId: number): P
   return res.ok;
 }
 
-
+/* ---------- Istoric de ascultare ---------- */
 
 // Anunță backendul că ai pornit o piesă (dacă eșuează, nu e grav)
 export async function recordPlay(trackId: number): Promise<void> {
   try {
-    await authFetch(`http://localhost:8080/api/history/${trackId}`, { method: "POST" });
+    await authFetch(`${BASE}/history/${trackId}`, { method: "POST" });
   } catch {
     // ignorăm: istoricul nu e esențial
   }
@@ -205,12 +219,12 @@ export async function recordPlay(trackId: number): Promise<void> {
 
 // Ultimele piese ascultate de utilizatorul curent
 export async function getRecent(): Promise<Track[]> {
-  const res = await authFetch("http://localhost:8080/api/history/recent");
+  const res = await authFetch(`${BASE}/history/recent`);
   if (!res.ok) throw new Error("Nu pot încărca istoricul.");
   return res.json();
 }
 
-// ---------- Statistici ----------
+/* ---------- Statistici ---------- */
 
 export type TopTrack = { track: Track; plays: number };
 export type TopArtist = { name: string; plays: number };
@@ -228,8 +242,8 @@ export type Stats = {
 
 // days = 7, 30 sau 0 (tot timpul)
 export async function getStats(days: number): Promise<Stats> {
-  const res = await authFetch(`http://localhost:8080/api/stats?days=${days}`);
-  if (!res.ok) throw new Error("Nu am putut încărca statisticile");
+  const res = await authFetch(`${BASE}/stats?days=${days}`);
+  if (!res.ok) throw new Error("Nu pot încărca statisticile.");
   return res.json();
 }
 
@@ -269,14 +283,15 @@ export async function addTrackWithProgress(
   file: File,
   cover: File | null,
   durationSeconds: number | null,
-  onProgress: (fraction: number) => void
+  onProgress: (fraction: number) => void,
+  isPublic: boolean = true
 ): Promise<string | null> {
   let created: Track;
   try {
     const createRes = await authFetch(API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, artist, durationSeconds }),
+      body: JSON.stringify({ title, artist, durationSeconds, isPublic }),
     });
     if (!createRes.ok) return "Eroare la crearea piesei.";
     created = await createRes.json();

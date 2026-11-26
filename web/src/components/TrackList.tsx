@@ -3,6 +3,7 @@ import "./TrackList.css";
 import type { Playlist, Track } from "../types";
 import Cover from "./Cover";
 import { splitArtists } from "../artists";
+import { PrivateBadge } from "./VisibilityToggle";
 
 type Props = {
   tracks: Track[];
@@ -143,7 +144,10 @@ export default function TrackList({
                 <span className="spotify-track-index">{isSelected && isPlaying ? "▶" : index + 1}</span>
                 <Cover track={t} />
                 <div className="spotify-track-text">
-                  <div className="spotify-track-name">{t.title}</div>
+                  <div className="spotify-track-name">
+                    {t.isPublic === false && <PrivateBadge />}
+                    {t.title}
+                  </div>
                   <div className="spotify-track-artist">{renderArtists(t)}</div>
                 </div>
               </div>
@@ -279,7 +283,10 @@ export default function TrackList({
             <div className="track-sheet-head">
               <Cover track={sheetTrack} />
               <div className="spotify-track-text">
-                <div className="track-sheet-name">{sheetTrack.title}</div>
+                <div className="track-sheet-name">
+                  {sheetTrack.isPublic === false && <PrivateBadge />}
+                  {sheetTrack.title}
+                </div>
                 <div className="track-sheet-artist">{sheetTrack.artist ?? "Artist Necunoscut"}</div>
               </div>
             </div>

@@ -1,0 +1,112 @@
+/* ---------- Bara de progres ---------- */
+.player-progress-container .progress-bar {
+    position: relative;
+    height: 4px;
+    border-radius: 2px;
+    cursor: pointer;
+    touch-action: none;
+    /* pe telefon, tragerea nu derulează pagina */
+    transition: height 0.15s ease;
+}
+
+/* zonă mai mare de apucat decât linia subțire */
+.player-progress-container .progress-bar::before {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+}
+
+.player-progress-container .progress-filled {
+    height: 100%;
+    border-radius: inherit;
+    transition: background 0.15s ease;
+}
+
+.progress-thumb {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    transform: translate(-50%, -50%) scale(0);
+    transition: transform 0.15s ease;
+    pointer-events: none;
+}
+
+.progress-tooltip {
+    position: absolute;
+    bottom: 14px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: rgba(20, 20, 24, 0.95);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    transform: translateX(-50%);
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* efectele de hover doar unde există mouse (nu rămân „lipite" pe telefon) */
+@media (hover: hover) {
+    .player-progress-container .progress-bar:hover {
+        height: 6px;
+    }
+
+    .player-progress-container .progress-bar:hover .progress-filled {
+        background: rgb(var(--np-r, 30), var(--np-g, 215), var(--np-b, 96));
+    }
+
+    .player-progress-container .progress-bar:hover .progress-thumb {
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+.player-progress-container .progress-bar.scrubbing {
+    height: 6px;
+}
+
+.player-progress-container .progress-bar.scrubbing .progress-filled {
+    background: rgb(var(--np-r, 30), var(--np-g, 215), var(--np-b, 96));
+}
+
+.player-progress-container .progress-bar.scrubbing .progress-thumb {
+    transform: translate(-50%, -50%) scale(1);
+}
+
+/* ---------- Volumul: bara se mișcă lin ---------- */
+@property --v {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 80%;
+}
+
+.volume-slider {
+    transition: --v 0.25s ease;
+}
+
+.volume-slider:active {
+    transition: none;
+    /* când tragi, urmează degetul / mouse-ul imediat */
+}
+
+@media (max-width: 860px) {
+
+    .progress-tooltip,
+    .progress-thumb {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .volume-slider,
+    .player-progress-container .progress-bar,
+    .progress-thumb {
+        transition: none;
+    }
+}

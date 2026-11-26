@@ -7,6 +7,7 @@ export type Track = {
   coverPath: string | null;
   liked: boolean | null;
   owner: string | null;
+    isPublic?: boolean;
 };
 
 export type Playlist = {

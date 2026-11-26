@@ -30,6 +30,11 @@ public class Track {
 
     private String owner;
 
+    // true = o văd toți; false = doar proprietarul.
+    // "default true": piesele care există deja în baza de date devin publice, ca până acum.
+    @Column(name = "is_public", nullable = false, columnDefinition = "boolean not null default true")
+    private Boolean isPublic = true;
+
     // Nu se salvează în tabelul tracks: se calculează la fiecare cerere,
     // în funcție de utilizatorul care o face (vezi TrackLike).
     @Transient

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import "./Player.css";
+import "./Progress.css";
 import type { Track } from "../types";
 import { streamUrl, coverUrl } from "../api";
 import { setLevel, isWatched, getBars, resetBars, BAR_COUNT } from "../audioLevel";
@@ -20,7 +21,7 @@ type Props = {
 };
 
 const formatTime = (seconds: number) => {
-  if (isNaN(seconds)) return "0:00";
+  if (!isFinite(seconds) || seconds < 0) return "0:00";
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
   return `${m}:${s < 10 ? "0" : ""}${s}`;
@@ -61,10 +62,12 @@ const RepeatIcon = () => (
     <path d="M21 13v2a4 4 0 0 1-4 4H3" />
   </Icon>
 );
-const VolumeIcon = ({ muted }: { muted: boolean }) => (
+
+// Trei trepte: mut, încet (o undă), tare (două unde)
+const VolumeIcon = ({ level }: { level: number }) => (
   <Icon>
     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-    {muted ? (
+    {level === 0 ? (
       <>
         <line x1="23" y1="9" x2="17" y2="15" />
         <line x1="17" y1="9" x2="23" y2="15" />
@@ -72,7 +75,7 @@ const VolumeIcon = ({ muted }: { muted: boolean }) => (
     ) : (
       <>
         <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        {level >= 0.5 && <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />}
       </>
     )}
   </Icon>
@@ -111,11 +114,16 @@ export default function Player({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(loadVolume);
   const [muted, setMuted] = useState(false);
+
+  // Bara de progres: unde e mouse-ul (pentru balonul cu timpul) și tragerea
+  const [hoverFraction, setHoverFraction] = useState<number | null>(null);
+  const [scrubFraction, setScrubFraction] = useState<number | null>(null);
 
   const setPlayState = (value: boolean) => {
     setPlaying(value);
@@ -381,12 +389,50 @@ export default function Player({
     onNext();
   };
 
-  const seek = (clientX: number, bar: HTMLElement) => {
+  // ---------- Bara de progres: hover, click și tragere ----------
+
+  const fractionAt = (clientX: number) => {
+    const bar = barRef.current;
+    if (!bar) return 0;
     const rect = bar.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+  };
+
+  const onBarPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (!duration) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setScrubFraction(fractionAt(e.clientX));
+  };
+
+  const onBarPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const f = fractionAt(e.clientX);
+    if (e.pointerType === "mouse") setHoverFraction(f);
+    if (scrubFraction !== null) setScrubFraction(f);
+  };
+
+  const onBarPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    if (scrubFraction === null) return;
+    const f = fractionAt(e.clientX);
     if (audioRef.current && duration) {
-      audioRef.current.currentTime = ((clientX - rect.left) / rect.width) * duration;
+      audioRef.current.currentTime = f * duration;
+      setCurrentTime(f * duration);
+    }
+    setScrubFraction(null);
+  };
+
+  const onBarKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      e.stopPropagation(); // nu dublăm tastele globale ale playerului
+      actions.current.seekBy(e.key === "ArrowRight" ? 5 : -5);
     }
   };
+
+  // Cât timp tragi, bara și timpul arată poziția de sub deget / mouse
+  const shownFraction =
+    scrubFraction !== null ? scrubFraction : duration ? Math.min(1, currentTime / duration) : 0;
+  const shownTime = scrubFraction !== null ? scrubFraction * duration : currentTime;
+  const tooltipFraction = scrubFraction ?? hoverFraction;
 
   const shownVolume = muted ? 0 : volume;
 
@@ -433,9 +479,31 @@ export default function Player({
         </div>
 
         <div className="player-progress-container">
-          <span>{formatTime(currentTime)}</span>
-          <div className="progress-bar" onClick={(e) => seek(e.clientX, e.currentTarget)}>
-            <div className="progress-filled" style={{ width: `${(currentTime / (duration || 1)) * 100}%` }} />
+          <span>{formatTime(shownTime)}</span>
+          <div
+            ref={barRef}
+            className={`progress-bar ${scrubFraction !== null ? "scrubbing" : ""}`}
+            role="slider"
+            tabIndex={0}
+            aria-label="Poziția în piesă"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(duration || 0)}
+            aria-valuenow={Math.round(shownTime)}
+            aria-valuetext={`${formatTime(shownTime)} din ${formatTime(duration)}`}
+            onPointerDown={onBarPointerDown}
+            onPointerMove={onBarPointerMove}
+            onPointerUp={onBarPointerUp}
+            onPointerCancel={() => setScrubFraction(null)}
+            onPointerLeave={() => setHoverFraction(null)}
+            onKeyDown={onBarKeyDown}
+          >
+            <div className="progress-filled" style={{ width: `${shownFraction * 100}%` }} />
+            <div className="progress-thumb" style={{ left: `${shownFraction * 100}%` }} />
+            {tooltipFraction !== null && duration > 0 && (
+              <div className="progress-tooltip" style={{ left: `${tooltipFraction * 100}%` }}>
+                {formatTime(tooltipFraction * duration)}
+              </div>
+            )}
           </div>
           <span>{formatTime(duration)}</span>
         </div>
@@ -447,7 +515,7 @@ export default function Player({
           className="control-btn"
           title={muted ? "Activează sunetul (M)" : "Oprește sunetul (M)"}
         >
-          <VolumeIcon muted={muted || volume === 0} />
+          <VolumeIcon level={shownVolume} />
         </button>
         <input
           type="range"
@@ -461,7 +529,7 @@ export default function Player({
           }}
           className="volume-slider"
           style={{ ["--v" as string]: `${shownVolume * 100}%` }}
-          title="Volum"
+          title={`Volum: ${Math.round(shownVolume * 100)}%`}
         />
       </div>
 
@@ -482,6 +550,10 @@ export default function Player({
             setDuration(audio.duration);
             updatePosition(audio);
           }
+        }}
+        onLoadedMetadata={() => {
+          const audio = audioRef.current;
+          if (audio) setDuration(audio.duration);
         }}
         onEnded={handleEnded}
         style={{ display: "none" }}

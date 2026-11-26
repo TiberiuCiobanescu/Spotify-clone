@@ -40,22 +40,34 @@ public class PlaylistController {
         return auth != null && playlist.getOwner() != null && playlist.getOwner().equals(auth.getName());
     }
 
-    // Completează inimioarele pieselor din playlist după like-urile utilizatorului curent
-    private Playlist mark(Playlist playlist, Authentication auth) {
+    // Ce trimitem frontendului: o copie a playlistului, fără piesele private ale altora,
+    // cu inimioarele completate. Copia nu schimbă nimic în baza de date:
+    // dacă proprietarul face piesa din nou publică, ea reapare în playlist.
+    private Playlist view(Playlist playlist, Authentication auth) {
         Set<Long> likedIds = trackLikeRepository.findByUsername(auth.getName()).stream()
                 .map(TrackLike::getTrackId)
                 .collect(Collectors.toSet());
-        playlist.getTracks().forEach(t -> t.setLiked(likedIds.contains(t.getId())));
-        return playlist;
+
+        List<Track> visible = playlist.getTracks().stream()
+                .filter(t -> TrackController.canSee(t, auth))
+                .collect(Collectors.toCollection(ArrayList::new));
+        visible.forEach(t -> t.setLiked(likedIds.contains(t.getId())));
+
+        Playlist copy = new Playlist();
+        copy.setId(playlist.getId());
+        copy.setName(playlist.getName());
+        copy.setOwner(playlist.getOwner());
+        copy.setTracks(visible);
+        return copy;
     }
 
     // ---------- Citire ----------
 
     @GetMapping
     public List<Playlist> getAll(Authentication auth) {
-        List<Playlist> mine = playlistRepository.findByOwnerOrderByIdAsc(auth.getName());
-        mine.forEach(p -> mark(p, auth));
-        return mine;
+        return playlistRepository.findByOwnerOrderByIdAsc(auth.getName()).stream()
+                .map(p -> view(p, auth))
+                .toList();
     }
 
     @GetMapping("/{id}")
@@ -67,7 +79,7 @@ public class PlaylistController {
         if (!isOwner(playlist, auth)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-        return ResponseEntity.ok(mark(playlist, auth));
+        return ResponseEntity.ok(view(playlist, auth));
     }
 
     // ---------- Creare și ștergere ----------
@@ -77,7 +89,7 @@ public class PlaylistController {
         playlist.setId(null);
         playlist.setOwner(auth.getName());
         playlist.setTracks(new ArrayList<>()); // pornește mereu goală
-        return mark(playlistRepository.save(playlist), auth);
+        return view(playlistRepository.save(playlist), auth);
     }
 
     @DeleteMapping("/{id}")
@@ -101,7 +113,8 @@ public class PlaylistController {
                                              Authentication auth) {
         Playlist playlist = playlistRepository.findById(id).orElse(null);
         Track track = trackRepository.findById(trackId).orElse(null);
-        if (playlist == null || track == null) {
+        // o piesă privată a altcuiva se comportă ca și cum n-ar exista
+        if (playlist == null || track == null || !TrackController.canSee(track, auth)) {
             return ResponseEntity.notFound().build();
         }
         if (!isOwner(playlist, auth)) {
@@ -111,7 +124,7 @@ public class PlaylistController {
         if (!alreadyIn) {
             playlist.getTracks().add(track);
         }
-        return ResponseEntity.ok(mark(playlistRepository.save(playlist), auth));
+        return ResponseEntity.ok(view(playlistRepository.save(playlist), auth));
     }
 
     @DeleteMapping("/{id}/tracks/{trackId}")
@@ -126,6 +139,6 @@ public class PlaylistController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         playlist.getTracks().removeIf(t -> t.getId().equals(trackId));
-        return ResponseEntity.ok(mark(playlistRepository.save(playlist), auth));
+        return ResponseEntity.ok(view(playlistRepository.save(playlist), auth));
     }
 }

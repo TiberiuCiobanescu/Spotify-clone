@@ -86,8 +86,8 @@ public class StatsController {
         // Piesele șterse între timp nu se mai numără
         List<PlayHistory> plays = history.stream()
                 .filter(h -> byId.containsKey(h.getTrackId()))
+                .filter(h -> TrackController.canSee(byId.get(h.getTrackId()), auth))
                 .toList();
-
         long seconds = 0;
         Map<Long, Long> playsByTrack = new HashMap<>();
         Map<String, String> artistNames = new HashMap<>(); // cheie cu litere mici -> numele afișat

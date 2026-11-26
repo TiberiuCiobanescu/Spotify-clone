@@ -324,4 +324,9 @@
     .shell .stats-columns {
         grid-template-columns: minmax(0, 1fr);
     }
+
+    .shell .stats-count {
+        width: auto;
+        min-width: 64px;
+    }
 }

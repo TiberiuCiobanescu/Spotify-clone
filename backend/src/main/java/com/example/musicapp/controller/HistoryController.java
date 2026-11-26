@@ -64,6 +64,7 @@ public class HistoryController {
         return ids.stream()
                 .map(byId::get)
                 .filter(Objects::nonNull)
+                .filter(t -> TrackController.canSee(t, auth))
                 .peek(t -> t.setLiked(likedIds.contains(t.getId())))
                 .toList();
     }

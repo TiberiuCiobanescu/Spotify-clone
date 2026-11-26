@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import "./EditTrackModal.css";
 import type { Track } from "../types";
+import { setVisibility } from "../api";
 import Cover from "./Cover";
+import VisibilityToggle from "./VisibilityToggle";
 
 type Props = {
   track: Track;
@@ -13,7 +15,9 @@ export default function EditTrackModal({ track, onClose, onSave }: Props) {
   const [title, setTitle] = useState(track.title);
   const [artist, setArtist] = useState(track.artist ?? "");
   const [cover, setCover] = useState<File | null>(null);
+  const [isPublic, setIsPublic] = useState(track.isPublic !== false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   // Previzualizare pentru poza nouă aleasă
   const preview = useMemo(() => (cover ? URL.createObjectURL(cover) : null), [cover]);
@@ -34,6 +38,18 @@ export default function EditTrackModal({ track, onClose, onSave }: Props) {
   const save = async () => {
     if (!title.trim() || saving) return;
     setSaving(true);
+    setError("");
+
+    // Întâi vizibilitatea, ca piesa întoarsă de onSave să aibă deja valoarea nouă
+    if (isPublic !== (track.isPublic !== false)) {
+      const updated = await setVisibility(track.id, isPublic);
+      if (!updated) {
+        setSaving(false);
+        setError("Nu am putut schimba vizibilitatea piesei.");
+        return;
+      }
+    }
+
     const ok = await onSave(title.trim(), artist.trim(), cover);
     setSaving(false);
     if (ok) onClose();
@@ -77,6 +93,11 @@ export default function EditTrackModal({ track, onClose, onSave }: Props) {
           onChange={(e) => setArtist(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && save()}
         />
+
+        <label className="modal-label">Cine o poate asculta</label>
+        <VisibilityToggle value={isPublic} onChange={setIsPublic} disabled={saving} />
+
+        {error && <p style={{ color: "#ff6b6b", fontSize: 13, margin: "0 0 8px" }}>{error}</p>}
 
         <div className="modal-actions">
           <button className="modal-btn" onClick={onClose}>

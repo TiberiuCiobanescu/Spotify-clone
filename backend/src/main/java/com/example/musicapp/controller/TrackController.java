@@ -56,6 +56,11 @@ public class TrackController {
         return auth != null && track.getOwner() != null && track.getOwner().equals(auth.getName());
     }
 
+    // O piesă publică o vede oricine; una privată doar proprietarul ei
+    public static boolean canSee(Track track, Authentication auth) {
+        return !Boolean.FALSE.equals(track.getIsPublic()) || isOwner(track, auth);
+    }
+
     // Completează câmpul "liked" după like-urile utilizatorului curent
     private Track mark(Track track, Authentication auth) {
         track.setLiked(trackLikeRepository.existsByUsernameAndTrackId(auth.getName(), track.getId()));
@@ -74,14 +79,19 @@ public class TrackController {
 
     @GetMapping
     public List<Track> getAll(Authentication auth) {
-        return markAll(trackRepository.findAll(Sort.by("id")), auth);
+        List<Track> visible = trackRepository.findAll(Sort.by("id")).stream()
+                .filter(t -> canSee(t, auth))
+                .collect(Collectors.toList());
+        return markAll(visible, auth);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Track> getById(@PathVariable Long id, Authentication auth) {
-        return trackRepository.findById(id)
-                .map(t -> ResponseEntity.ok(mark(t, auth)))
-                .orElse(ResponseEntity.notFound().build());
+        Track track = trackRepository.findById(id).orElse(null);
+        if (track == null || !canSee(track, auth)) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(mark(track, auth));
     }
 
     // ---------- Creare și modificare ----------
@@ -90,9 +100,13 @@ public class TrackController {
     public Track create(@Valid @RequestBody Track track, Authentication auth) {
         track.setId(null);
         track.setOwner(auth.getName());
+        if (track.getIsPublic() == null) {
+            track.setIsPublic(true);
+        }
         return mark(trackRepository.save(track), auth);
     }
 
+    // Schimbă titlul și artistul (vizibilitatea are endpoint-ul ei, mai jos)
     @PutMapping("/{id}")
     public ResponseEntity<Track> update(@PathVariable Long id, @RequestBody Track data, Authentication auth) {
         Track track = trackRepository.findById(id).orElse(null);
@@ -108,6 +122,21 @@ public class TrackController {
         }
         track.setTitle(title);
         track.setArtist(data.getArtist() == null ? null : data.getArtist().trim());
+        return ResponseEntity.ok(mark(trackRepository.save(track), auth));
+    }
+
+    // Publică sau privată: PUT /api/tracks/5/visibility?public=false
+    @PutMapping("/{id}/visibility")
+    public ResponseEntity<Track> setVisibility(@PathVariable Long id, @RequestParam("public") boolean isPublic,
+                                               Authentication auth) {
+        Track track = trackRepository.findById(id).orElse(null);
+        if (track == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!isOwner(track, auth)) {
+            return FORBIDDEN;
+        }
+        track.setIsPublic(isPublic);
         return ResponseEntity.ok(mark(trackRepository.save(track), auth));
     }
 
@@ -208,10 +237,11 @@ public class TrackController {
         return ResponseEntity.ok(mark(trackRepository.save(track), auth));
     }
 
+    // Public pentru piesele publice; o piesă privată cere tokenul proprietarului (?token=...)
     @GetMapping("/{id}/stream")
-    public ResponseEntity<Resource> stream(@PathVariable Long id) throws MalformedURLException {
+    public ResponseEntity<Resource> stream(@PathVariable Long id, Authentication auth) throws MalformedURLException {
         Track track = trackRepository.findById(id).orElse(null);
-        if (track == null || track.getFilePath() == null) {
+        if (track == null || track.getFilePath() == null || !canSee(track, auth)) {
             return ResponseEntity.notFound().build();
         }
 
@@ -252,21 +282,23 @@ public class TrackController {
     }
 
     @GetMapping("/{id}/cover")
-    public ResponseEntity<Resource> cover(@PathVariable Long id) throws MalformedURLException {
+    public ResponseEntity<Resource> cover(@PathVariable Long id, Authentication auth) throws MalformedURLException {
         Track track = trackRepository.findById(id).orElse(null);
-        if (track == null || track.getCoverPath() == null) {
+        if (track == null || track.getCoverPath() == null || !canSee(track, auth)) {
             return ResponseEntity.notFound().build();
         }
         Path file = Paths.get("uploads", "covers").resolve(track.getCoverPath());
         Resource resource = new UrlResource(file.toUri());
         if (!resource.exists()) {
-            // TEMPORAR: arată în consolă unde caută backendul poza
-            System.out.println("COVER NEGASIT: " + file.toAbsolutePath());
             return ResponseEntity.notFound().build();
         }
+        // Pozele private nu se păstrează în cache-uri comune
+        CacheControl cache = Boolean.FALSE.equals(track.getIsPublic())
+                ? CacheControl.maxAge(Duration.ofDays(30)).cachePrivate()
+                : CacheControl.maxAge(Duration.ofDays(30));
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(coverMime(track.getCoverPath())))
-                .cacheControl(CacheControl.maxAge(Duration.ofDays(30)))
+                .cacheControl(cache)
                 .body(resource);
     }
 
@@ -312,7 +344,7 @@ public class TrackController {
     public ResponseEntity<Track> setLiked(@PathVariable Long id, @RequestParam boolean liked,
                                           Authentication auth) {
         Track track = trackRepository.findById(id).orElse(null);
-        if (track == null) {
+        if (track == null || !canSee(track, auth)) {
             return ResponseEntity.notFound().build();
         }
         String user = auth.getName();

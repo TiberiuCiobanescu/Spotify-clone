@@ -5,26 +5,42 @@ Aplicație web de streaming muzical, inspirată de Spotify, cu conturi de utiliz
 
 ## Funcționalități
 
+### Muzică și bibliotecă
+
 - **Conturi:** înregistrare și autentificare; parolele sunt criptate (BCrypt), sesiunea folosește token JWT
-- **Încărcare de piese MP3:** titlul, artistul, durata și coperta se citesc automat din etichetele fișierului
-- **Player complet:** pauză, anterioara/următoarea, shuffle, repeat (off / toate / una), bară de progres, volum
-- **Proprietar:** doar cel care a postat o piesă o poate edita (titlu, artist, copertă) sau șterge; ceilalți o pot doar
-  asculta
+- **Încărcare de piese MP3 cu drag & drop:** tragi unul sau mai multe fișiere; titlul, artistul, durata și coperta se
+  citesc automat din etichete; fiecare fișier are bara lui de progres
+- **Proprietar:** doar cel care a postat o piesă o poate edita (titlu, artist, copertă) sau șterge
 - **Piese apreciate:** like-urile sunt separate pe utilizator
-- **Playlisturi private:** fiecare utilizator își vede doar playlisturile lui
-- **Pagină de artist:** click pe numele unui artist deschide piesele lui; câmpul „artist" se desparte în mai mulți
-  artiști după `,`, `&`, `x`, `feat`
-- **Ascultate recent:** istoric de ascultare pe utilizator
-- **Căutare** după titlu sau artist
-- **Ecran „Acum cântă" pe tot ecranul:** click pe coperta din panoul din dreapta; coperta apare mare, iar în spatele ei
-  plutește poza pe tot ecranul
-- **Vizualizator audio:** cu Web Audio API se măsoară basul și spectrul în timp real; în ecranul mare, fundalul și
-  coperta pulsează pe loviturile piesei, iar sub butoane un rând de puncte fine urmează sunetul (se oprește dacă
-  sistemul are animațiile reduse)
+- **Playlisturi private:** fiecare utilizator își vede doar playlisturile lui; coperta e un mozaic din primele 4 coperte
+- **Pagină de artist:** click pe numele unui artist; câmpul „artist" se desparte după `,`, `&`, `x`, `feat`
+- **Ascultate recent** și **căutare** după titlu sau artist
+- **Sortare și filtre:** după data adăugării, titlu, artist sau durată (în ambele sensuri) și „Doar ale mele";
+  alegerea se ține minte
+
+### Player
+
+- Pauză, anterioara/următoarea, shuffle, repeat (off / toate / una), volum cu 3 trepte
+- **Bară de progres:** la hover arată timpul din dreptul mouse-ului; se poate trage
+- **Coadă de redare:** „Adaugă în coadă" pe orice piesă; piesele din coadă cântă primele, apoi playerul continuă din
+  listă; în panoul din dreapta se pot reordona prin tragere, scoate sau porni imediat
+- **Ecran „Acum cântă" pe tot ecranul:** coperta mare, iar în spate poza piesei, estompată, care plutește
+- **Vizualizator audio:** cu Web Audio API se măsoară basul și spectrul în timp real; fundalul și coperta pulsează pe
+  loviturile piesei, iar sub butoane un rând de puncte urmează sunetul
 - **Taste rapide și Media Session:** tastele media ale tastaturii sau căștilor controlează playerul, iar sistemul de
   operare afișează piesa care cântă
-- **Skeleton loaders și tranziții** între pagini, în loc de ecrane goale la încărcare
+
+### Statistici
+
+- Ascultări, minute de muzică, piese și artiști diferiți, activitatea pe zile, top piese și top artiști
+- Pe ultimele 7 zile, 30 de zile sau tot timpul
+
+### Aspect
+
 - Culoarea paginii se adaptează la coperta piesei care cântă
+- **Temă luminoasă / întunecată:** urmează setarea sistemului, iar alegerea manuală se ține minte
+- **Layout pentru telefon:** bară de navigare jos, player compact, rânduri cu meniu „⋯" care urcă de jos
+- **Skeleton loaders și tranziții** între pagini
 
 ## Taste rapide
 
@@ -52,20 +68,22 @@ Aplicație web de streaming muzical, inspirată de Spotify, cu conturi de utiliz
 backend/                      API-ul Spring Boot
   src/main/java/com/example/musicapp/
     config/                   CorsConfig, SecurityConfig (securitate, CORS, parole)
-    controller/               AuthController, TrackController, PlaylistController, HistoryController
+    controller/               AuthController, TrackController, PlaylistController, HistoryController, StatsController
     model/                    User, Track, TrackLike, Playlist, PlayHistory
     repository/               câte un repository JPA pentru fiecare model
     security/                 JwtService (creare/verificare token), JwtFilter (citește tokenul din cerere)
     util/                     Mp3Reader (citește etichetele MP3)
   src/main/resources/         application.properties
-  uploads/                    fișierele încărcate (melodii, coperte, în uploads/covers); se creează la prima încărcare
+  uploads/                    fișierele încărcate (melodii, coperte în uploads/covers); se creează la prima încărcare
 web/                          aplicația React
-  src/api.ts                  toate cererile către backend (adaugă tokenul automat)
+  src/api.ts                  toate cererile către backend (adaugă tokenul automat; upload cu progres)
   src/artists.ts              despărțirea artiștilor dintr-un text
   src/colors.ts               culoarea dominantă a copertei
   src/audioLevel.ts           nivelul basului și spectrul, de la player către ecranul mare
-  src/components/             Sidebar, TrackList, Player, NowPlaying, FullPlayer (ecranul mare), AddTrackForm,
-                              PlaylistsView, ArtistPage, RecentRow, TrackListSkeleton, EditTrackModal, AuthPage, ...
+  src/theme.ts, theme.css     tema luminoasă / întunecată
+  src/layout.css, mobile.css  aranjarea pe calculator și pe telefon
+  src/components/             Sidebar, MobileNav, TrackList, SortBar, Player, NowPlaying, FullPlayer, StatsPage,
+                              AddTrackForm, PlaylistsView, PlaylistMosaic, ArtistPage, RecentRow, ThemeToggle, ...
 docker-compose.yml            baza de date PostgreSQL
 ```
 
@@ -78,11 +96,11 @@ docker-compose.yml            baza de date PostgreSQL
 | `track_likes`     | utilizator + piesă apreciată                                                    |
 | `playlists`       | nume, **owner**                                                                 |
 | `playlist_tracks` | legătura playlist ↔ piese                                                       |
-| `play_history`    | utilizator, piesă, momentul ascultării                                          |
+| `play_history`    | utilizator, piesă, momentul ascultării (folosit și pentru statistici)           |
 
 Tabelele se creează automat la pornire (`spring.jpa.hibernate.ddl-auto=update`).
 Câmpul `liked` din JSON-ul unei piese nu e salvat în baza de date: backendul îl calculează la fiecare cerere, după
-like-urile utilizatorului care o face.
+like-urile utilizatorului care o face. Coada de redare, sortarea și tema sunt păstrate doar în browser.
 
 ## Securitate
 
@@ -170,10 +188,11 @@ npm run dev
 ```
 
 Se deschide pe `http://localhost:5173`. Pe Windows, dacă PowerShell blochează `npm`, folosește `npm.cmd run dev` sau
-rulează o dată
-`Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`.
+rulează o dată `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`.
 
 Apoi creezi un cont din pagina de autentificare.
+
+Pentru a vedea varianta de telefon pe calculator: în Chrome, F12, apoi Ctrl+Shift+M și alegi un telefon din listă.
 
 ## Probleme frecvente
 
@@ -186,7 +205,8 @@ Apoi creezi un cont din pagina de autentificare.
 | `password authentication failed for user "music"`                                        | `DB_PASSWORD` nu coincide cu parola din `docker-compose.yml`. Dacă ai schimbat parola după prima pornire, volumul păstrează-o pe cea veche: fie revii la parola veche, fie rulezi `docker compose down -v` (șterge datele!) și pornești din nou. |
 | Pozele de copertă dau 404 și apar litere în loc; melodiile nu pornesc                    | Backendul nu găsește folderul `uploads`. Trebuie să fie în `backend/uploads/` (cu `covers/` înăuntru), iar *Working directory* din IntelliJ trebuie să fie folderul `backend`. Dacă l-ai mutat, repornește backendul.                            |
 | Pozele par în regulă, dar dispar după Ctrl+Shift+R                                       | Înainte se vedeau doar din cache-ul browserului. Cauza reală e cea de mai sus (calea către `uploads`).                                                                                                                                           |
-| Muzica nu mai pornește după ce s-a adăugat analiza audio                                 | Backendul trebuie să permită CORS pe `/api/tracks/*/stream` (vezi `CorsConfig`). Ca test, scoate `crossOrigin="anonymous"` din `Player.tsx`; fără el muzica merge, dar fără vizualizatorul audio.                                                |
+| Muzica nu mai pornește după ce s-a adăugat analiza audio                                 | Backendul trebuie să permită CORS pe `/api/tracks/*/stream` (vezi `CorsConfig`). Ca test, scoate `crossOrigin="anonymous"` din `Player.tsx`; fără el muzica merge, dar fără vizualizatorul audio.                                                 |
+| În consolă apare `ERR_CONTENT_LENGTH_MISMATCH` la `/stream`                              | Descărcarea melodiei a fost întreruptă (ai schimbat piesa sau ai repornit backendul cât se încărca). E inofensivă dacă muzica merge.                                                                                                            |
 | Ești delogat după ce ai schimbat `JWT_SECRET`                                            | E normal: tokenurile vechi nu mai sunt valide. Te autentifici din nou.                                                                                                                                                                           |
 | `npm.ps1 cannot be loaded` (PowerShell)                                                  | Rulează `npm.cmd run dev` sau `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`.                                                                                                                                                             |
 | IntelliJ deschide un fișier `.class` decompilat                                          | Ai deschis un fișier din `target/`. Deschide sursa din `src/main/java` (Ctrl+Shift+N).                                                                                                                                                           |
@@ -208,6 +228,7 @@ Apoi creezi un cont din pagina de autentificare.
 | POST / DELETE | `/api/playlists/{id}/tracks/{trackId}`  | adaugă / scoate o piesă                              |
 | POST          | `/api/history/{trackId}`                | salvează o ascultare                                 |
 | GET           | `/api/history/recent`                   | ultimele 20 de piese ascultate, fără dubluri         |
+| GET           | `/api/stats?days=30`                    | statisticile tale (7, 30 sau 0 = tot timpul)         |
 
 ## Limitări cunoscute
 
@@ -217,19 +238,17 @@ Apoi creezi un cont din pagina de autentificare.
 - Adresa backendului (`http://localhost:8080`) e scrisă în `web/src/api.ts`; la deploy trebuie înlocuită
 - Parola din `docker-compose.yml` e scrisă direct în fișier (potrivit doar pentru dezvoltare locală)
 - Tokenul JWT e păstrat în `localStorage`
+- Toate piesele sunt vizibile tuturor utilizatorilor (piesele private sunt în lucru)
+- Minutele din statistici sunt estimate din durata pieselor pornite, nu din cât s-a ascultat efectiv
+- Coada de redare nu se vede încă pe telefon (doar pe calculator, în panoul din dreapta)
 - Nu există încă limitare a numărului de cereri (rate limiting) și nici recuperare de parolă
 - Istoricul de ascultare nu se curăță când o piesă e ștearsă (piesele șterse sunt doar ignorate la afișare)
 
 ## De făcut
 
-- Statistici: top piese, top artiști, minute ascultate
-- Layout pentru telefon
-- Coadă de redare cu reordonare
-- Upload cu drag & drop și bară de progres
-- Sortare și filtre în listă
-- Temă luminoasă / întunecată
 - Piese publice sau private
-- Pagină de profil (schimbare parolă), redenumire playlist
 - Teste automate (JUnit pentru backend)
-- Aplicație mobilă Flutter
 - Deploy (backend, bază de date, frontend, stocare pentru fișiere)
+- Coada de redare pe telefon
+- Pagină de profil (schimbare parolă), redenumire playlist
+- Aplicație mobilă Flutter
