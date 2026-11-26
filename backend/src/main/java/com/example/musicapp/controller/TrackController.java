@@ -6,10 +6,10 @@ import com.example.musicapp.model.TrackLike;
 import com.example.musicapp.repository.PlaylistRepository;
 import com.example.musicapp.repository.TrackLikeRepository;
 import com.example.musicapp.repository.TrackRepository;
+import com.example.musicapp.storage.FileStorage;
 import com.example.musicapp.util.Mp3Reader;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -19,10 +19,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.net.MalformedURLException;
+import java.io.InputStream;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.HashMap;
@@ -38,13 +38,16 @@ public class TrackController {
     private final TrackRepository trackRepository;
     private final PlaylistRepository playlistRepository;
     private final TrackLikeRepository trackLikeRepository;
+    private final FileStorage storage;
 
     public TrackController(TrackRepository trackRepository,
                            PlaylistRepository playlistRepository,
-                           TrackLikeRepository trackLikeRepository) {
+                           TrackLikeRepository trackLikeRepository,
+                           FileStorage storage) {
         this.trackRepository = trackRepository;
         this.playlistRepository = playlistRepository;
         this.trackLikeRepository = trackLikeRepository;
+        this.storage = storage;
     }
 
     // ---------- Ajutoare ----------
@@ -73,6 +76,33 @@ public class TrackController {
                 .collect(Collectors.toSet());
         tracks.forEach(t -> t.setLiked(likedIds.contains(t.getId())));
         return tracks;
+    }
+
+    // Coperțile stau în subfolderul "covers"; MP3-urile direct în rădăcină
+    private static String coverKey(String filename) {
+        return "covers/" + filename;
+    }
+
+    // Trimite un fișier: online (R2) redirecționează browserul direct la el,
+    // local îl trimite backendul, ca până acum
+    private ResponseEntity<Resource> serve(String key, MediaType type, CacheControl cache) {
+        String url = storage.directUrl(key);
+        if (url != null) {
+            // Linkul e valabil o oră; browserul îl poate refolosi ~50 de minute
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .location(URI.create(url))
+                    .cacheControl(CacheControl.maxAge(Duration.ofMinutes(50)).cachePrivate())
+                    .build();
+        }
+        Resource resource = storage.load(key);
+        if (resource == null) {
+            return ResponseEntity.notFound().build();
+        }
+        ResponseEntity.BodyBuilder ok = ResponseEntity.ok().contentType(type);
+        if (cache != null) {
+            ok.cacheControl(cache);
+        }
+        return ok.body(resource);
     }
 
     // ---------- Citire ----------
@@ -170,31 +200,44 @@ public class TrackController {
         int updated = 0;
         for (Track track : trackRepository.findAll()) {
             if (track.getFilePath() == null) continue;
-            Path file = Paths.get("uploads").resolve(track.getFilePath());
-            if (!Files.exists(file)) continue;
             if (track.getDurationSeconds() != null && track.getCoverPath() != null) continue;
 
-            Mp3Reader.Info info = Mp3Reader.read(file);
-            boolean changed = false;
+            Resource resource = storage.load(track.getFilePath());
+            if (resource == null) continue;
 
-            if (track.getDurationSeconds() == null && info.durationSeconds() != null) {
-                track.setDurationSeconds(info.durationSeconds());
-                changed = true;
-            }
-            if (track.getCoverPath() == null) {
-                try {
+            Path tmp = null;
+            try {
+                tmp = Files.createTempFile("refresh-", ".mp3");
+                try (InputStream in = resource.getInputStream()) {
+                    Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
+                }
+                Mp3Reader.Info info = Mp3Reader.read(tmp);
+                boolean changed = false;
+
+                if (track.getDurationSeconds() == null && info.durationSeconds() != null) {
+                    track.setDurationSeconds(info.durationSeconds());
+                    changed = true;
+                }
+                if (track.getCoverPath() == null) {
                     String cover = saveEmbeddedCover(info.cover(), info.coverMime());
                     if (cover != null) {
                         track.setCoverPath(cover);
                         changed = true;
                     }
-                } catch (IOException e) {
-                    e.printStackTrace();
                 }
-            }
-            if (changed) {
-                trackRepository.save(track);
-                updated++;
+                if (changed) {
+                    trackRepository.save(track);
+                    updated++;
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            } finally {
+                if (tmp != null) {
+                    try {
+                        Files.deleteIfExists(tmp);
+                    } catch (IOException ignored) {
+                    }
+                }
             }
         }
         return Map.of("updated", updated);
@@ -215,43 +258,49 @@ public class TrackController {
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
-        Path dir = Paths.get("uploads");
-        Files.createDirectories(dir);
 
-        String filename = UUID.randomUUID() + ".mp3";
-        Path saved = dir.resolve(filename);
-        Files.copy(file.getInputStream(), saved);
-        track.setFilePath(filename);
+        // Îl punem întâi într-un fișier temporar, ca să putem citi etichetele MP3
+        Path tmp = Files.createTempFile("upload-", ".mp3");
+        try {
+            Files.copy(file.getInputStream(), tmp, StandardCopyOption.REPLACE_EXISTING);
+            Mp3Reader.Info info = Mp3Reader.read(tmp);
 
-        // Completăm automat ce lipsește, din etichetele MP3-ului
-        Mp3Reader.Info info = Mp3Reader.read(saved);
-        if (track.getDurationSeconds() == null && info.durationSeconds() != null) {
-            track.setDurationSeconds(info.durationSeconds());
-        }
-        if (track.getCoverPath() == null) {
-            String cover = saveEmbeddedCover(info.cover(), info.coverMime());
-            if (cover != null) {
-                track.setCoverPath(cover);
+            String filename = UUID.randomUUID() + ".mp3";
+            storage.save(filename, tmp, "audio/mpeg");
+
+            String oldFile = track.getFilePath();
+            track.setFilePath(filename);
+
+            // Completăm automat ce lipsește, din etichetele MP3-ului
+            if (track.getDurationSeconds() == null && info.durationSeconds() != null) {
+                track.setDurationSeconds(info.durationSeconds());
             }
+            if (track.getCoverPath() == null) {
+                String cover = saveEmbeddedCover(info.cover(), info.coverMime());
+                if (cover != null) {
+                    track.setCoverPath(cover);
+                }
+            }
+            Track saved = trackRepository.save(track);
+
+            // Dacă piesa avea deja un MP3, îl ștergem pe cel vechi
+            if (oldFile != null && !oldFile.equals(filename)) {
+                storage.delete(oldFile);
+            }
+            return ResponseEntity.ok(mark(saved, auth));
+        } finally {
+            Files.deleteIfExists(tmp);
         }
-        return ResponseEntity.ok(mark(trackRepository.save(track), auth));
     }
 
     // Public pentru piesele publice; o piesă privată cere tokenul proprietarului (?token=...)
     @GetMapping("/{id}/stream")
-    public ResponseEntity<Resource> stream(@PathVariable Long id, Authentication auth) throws MalformedURLException {
+    public ResponseEntity<Resource> stream(@PathVariable Long id, Authentication auth) {
         Track track = trackRepository.findById(id).orElse(null);
         if (track == null || track.getFilePath() == null || !canSee(track, auth)) {
             return ResponseEntity.notFound().build();
         }
-
-        Path file = Paths.get("uploads").resolve(track.getFilePath());
-        Resource resource = new UrlResource(file.toUri());
-        if (!resource.exists()) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok().contentType(MediaType.parseMediaType("audio/mpeg"))
-                .body(resource);
+        return serve(track.getFilePath(), MediaType.parseMediaType("audio/mpeg"), null);
     }
 
     // ---------- Coperta piesei ----------
@@ -271,10 +320,8 @@ public class TrackController {
             return ResponseEntity.badRequest().build(); // doar jpg, png sau webp
         }
 
-        Path dir = Paths.get("uploads", "covers");
-        Files.createDirectories(dir);
         String filename = UUID.randomUUID() + ext;
-        Files.copy(file.getInputStream(), dir.resolve(filename));
+        storage.save(coverKey(filename), file.getBytes(), coverMime(filename));
 
         deleteCoverFile(track); // scoatem coperta veche, dacă exista
         track.setCoverPath(filename);
@@ -282,34 +329,25 @@ public class TrackController {
     }
 
     @GetMapping("/{id}/cover")
-    public ResponseEntity<Resource> cover(@PathVariable Long id, Authentication auth) throws MalformedURLException {
+    public ResponseEntity<Resource> cover(@PathVariable Long id, Authentication auth) {
         Track track = trackRepository.findById(id).orElse(null);
         if (track == null || track.getCoverPath() == null || !canSee(track, auth)) {
-            return ResponseEntity.notFound().build();
-        }
-        Path file = Paths.get("uploads", "covers").resolve(track.getCoverPath());
-        Resource resource = new UrlResource(file.toUri());
-        if (!resource.exists()) {
             return ResponseEntity.notFound().build();
         }
         // Pozele private nu se păstrează în cache-uri comune
         CacheControl cache = Boolean.FALSE.equals(track.getIsPublic())
                 ? CacheControl.maxAge(Duration.ofDays(30)).cachePrivate()
                 : CacheControl.maxAge(Duration.ofDays(30));
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(coverMime(track.getCoverPath())))
-                .cacheControl(cache)
-                .body(resource);
+        return serve(coverKey(track.getCoverPath()),
+                MediaType.parseMediaType(coverMime(track.getCoverPath())), cache);
     }
 
     // Salvează poza găsită în MP3 și întoarce numele fișierului (sau null dacă nu e nicio poză)
     private String saveEmbeddedCover(byte[] data, String mime) throws IOException {
         if (data == null || data.length == 0) return null;
         String ext = mime != null && mime.toLowerCase().contains("png") ? ".png" : ".jpg";
-        Path dir = Paths.get("uploads", "covers");
-        Files.createDirectories(dir);
         String filename = UUID.randomUUID() + ext;
-        Files.write(dir.resolve(filename), data);
+        storage.save(coverKey(filename), data, coverMime(filename));
         return filename;
     }
 
@@ -331,11 +369,7 @@ public class TrackController {
 
     private void deleteCoverFile(Track track) {
         if (track.getCoverPath() == null) return;
-        try {
-            Files.deleteIfExists(Paths.get("uploads", "covers").resolve(track.getCoverPath()));
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        storage.delete(coverKey(track.getCoverPath()));
     }
 
     // ---------- Piese apreciate (pe utilizator) ----------
@@ -375,13 +409,9 @@ public class TrackController {
         trackLikeRepository.deleteByTrackId(id);
         trackRepository.deleteById(id);
 
-        // Abia apoi fișierele de pe disc
+        // Abia apoi fișierele
         if (track.getFilePath() != null) {
-            try {
-                Files.deleteIfExists(Paths.get("uploads").resolve(track.getFilePath()));
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            storage.delete(track.getFilePath());
         }
         deleteCoverFile(track);
 

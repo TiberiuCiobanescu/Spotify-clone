@@ -87,6 +87,13 @@
             <version>0.9.1</version>
         </dependency>
 
+        <!-- Fișiere în cloud: Cloudflare R2 (compatibil cu Amazon S3) -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <version>2.29.0</version>
+        </dependency>
+
         <!-- Login: Spring Security + JWT -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
