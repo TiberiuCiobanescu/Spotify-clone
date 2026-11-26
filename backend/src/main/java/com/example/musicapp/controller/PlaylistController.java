@@ -34,6 +34,9 @@ public class PlaylistController {
         this.trackLikeRepository = trackLikeRepository;
     }
 
+    public record RenameRequest(String name) {
+    }
+
     // ---------- Ajutoare ----------
 
     private static boolean isOwner(Playlist playlist, Authentication auth) {
@@ -41,8 +44,7 @@ public class PlaylistController {
     }
 
     // Ce trimitem frontendului: o copie a playlistului, fără piesele private ale altora,
-    // cu inimioarele completate. Copia nu schimbă nimic în baza de date:
-    // dacă proprietarul face piesa din nou publică, ea reapare în playlist.
+    // cu inimioarele completate. Copia nu schimbă nimic în baza de date.
     private Playlist view(Playlist playlist, Authentication auth) {
         Set<Long> likedIds = trackLikeRepository.findByUsername(auth.getName()).stream()
                 .map(TrackLike::getTrackId)
@@ -82,7 +84,7 @@ public class PlaylistController {
         return ResponseEntity.ok(view(playlist, auth));
     }
 
-    // ---------- Creare și ștergere ----------
+    // ---------- Creare, redenumire și ștergere ----------
 
     @PostMapping
     public Playlist create(@Valid @RequestBody Playlist playlist, Authentication auth) {
@@ -90,6 +92,24 @@ public class PlaylistController {
         playlist.setOwner(auth.getName());
         playlist.setTracks(new ArrayList<>()); // pornește mereu goală
         return view(playlistRepository.save(playlist), auth);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Playlist> rename(@PathVariable Long id, @RequestBody RenameRequest req,
+                                           Authentication auth) {
+        Playlist playlist = playlistRepository.findById(id).orElse(null);
+        if (playlist == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!isOwner(playlist, auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        String name = req.name() == null ? "" : req.name().trim();
+        if (name.isEmpty() || name.length() > 60) {
+            return ResponseEntity.badRequest().build();
+        }
+        playlist.setName(name);
+        return ResponseEntity.ok(view(playlistRepository.save(playlist), auth));
     }
 
     @DeleteMapping("/{id}")

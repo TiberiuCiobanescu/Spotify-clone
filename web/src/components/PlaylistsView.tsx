@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./PlaylistsView.css";
 import type { Playlist } from "../types";
 import PlaylistMosaic from "./PlaylistMosaic";
@@ -10,6 +10,7 @@ type Props = {
   onBack: () => void;
   onCreate: (name: string) => Promise<void>;
   onDeletePlaylist: (id: number) => void;
+  onRename?: (id: number, name: string) => Promise<boolean>;
   children?: ReactNode; // lista de piese a playlistului deschis
 };
 
@@ -22,6 +23,14 @@ const formatTotal = (seconds: number) => {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 };
 
+const PencilIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+  </svg>
+);
+
 export default function PlaylistsView({
   playlists,
   selected,
@@ -29,14 +38,42 @@ export default function PlaylistsView({
   onBack,
   onCreate,
   onDeletePlaylist,
+  onRename,
   children,
 }: Props) {
   const [name, setName] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const savingRef = useRef(false); // Enter și ieșirea din câmp nu trebuie să salveze de două ori
+
+  // La alt playlist deschis, ieșim din modul de editare
+  useEffect(() => {
+    setEditing(false);
+  }, [selected?.id]);
 
   const submit = async () => {
     if (!name.trim()) return;
     await onCreate(name.trim());
     setName("");
+  };
+
+  const startRename = () => {
+    if (!selected) return;
+    setDraft(selected.name);
+    setEditing(true);
+  };
+
+  const saveRename = async () => {
+    if (!selected || !onRename || savingRef.current) return;
+    const trimmed = draft.trim();
+    if (!trimmed || trimmed === selected.name) {
+      setEditing(false);
+      return;
+    }
+    savingRef.current = true;
+    const ok = await onRename(selected.id, trimmed);
+    savingRef.current = false;
+    if (ok) setEditing(false);
   };
 
   // Un playlist deschis: antet mare + piesele lui
@@ -53,7 +90,33 @@ export default function PlaylistsView({
           <PlaylistMosaic key={selected.id} playlist={selected} className="playlist-hero-cover" />
           <div className="playlist-hero-info">
             <div className="playlist-hero-label">Playlist</div>
-            <h1 className="playlist-hero-name">{selected.name}</h1>
+
+            {editing ? (
+              <input
+                className="playlist-rename-input"
+                autoFocus
+                value={draft}
+                maxLength={60}
+                aria-label="Numele playlistului"
+                onChange={(e) => setDraft(e.target.value)}
+                onFocus={(e) => e.target.select()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") saveRename();
+                  if (e.key === "Escape") setEditing(false);
+                }}
+                onBlur={saveRename}
+              />
+            ) : (
+              <h1 className="playlist-hero-name">
+                {selected.name}
+                {onRename && (
+                  <button className="playlist-rename-btn" onClick={startRename} title="Redenumește playlistul">
+                    <PencilIcon />
+                  </button>
+                )}
+              </h1>
+            )}
+
             <div className="playlist-hero-meta">
               {count} {count === 1 ? "piesă" : "piese"}
               {totalSeconds > 0 && <> · {formatTotal(totalSeconds)}</>}

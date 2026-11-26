@@ -319,3 +319,44 @@ export async function addTrackWithProgress(
 
   return null;
 }
+
+/* ---------- Cont și profil ---------- */
+
+export type Account = {
+  username: string;
+  tracks: number;
+  privateTracks: number;
+  playlists: number;
+  likes: number;
+};
+
+export async function getAccount(): Promise<Account> {
+  const res = await authFetch(`${BASE}/account`);
+  if (!res.ok) throw new Error("Nu pot încărca profilul.");
+  return res.json();
+}
+
+// Întoarce null dacă a mers, altfel mesajul de eroare de la server
+export async function changePassword(currentPassword: string, newPassword: string): Promise<string | null> {
+  try {
+    const res = await authFetch(`${BASE}/account/password`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    if (res.ok) return null;
+    const data = await res.json().catch(() => ({}));
+    return data.error ?? "Nu am putut schimba parola.";
+  } catch {
+    return "Nu mă pot conecta la server.";
+  }
+}
+
+export async function renamePlaylist(id: number, name: string): Promise<boolean> {
+  const res = await authFetch(`${PLAYLISTS}/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  return res.ok;
+}

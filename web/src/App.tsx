@@ -11,6 +11,7 @@ import {
   deletePlaylist,
   addToPlaylist,
   removeFromPlaylist,
+  renamePlaylist,
   setLiked,
   updateTrack,
   uploadCover,
@@ -32,6 +33,7 @@ import AuthPage from "./components/AuthPage";
 import ArtistPage from "./components/ArtistPage";
 import RecentRow from "./components/RecentRow";
 import StatsPage from "./components/StatsPage";
+import ProfilePage from "./components/ProfilePage";
 import MobileNav from "./components/MobileNav";
 import ThemeToggle from "./components/ThemeToggle";
 import SortBar, {
@@ -393,6 +395,14 @@ function App() {
     loadPlaylists();
   };
 
+  const handleRenamePlaylist = async (id: number, name: string) => {
+    const ok = await renamePlaylist(id, name);
+    if (!ok) toast("Nu am putut redenumi playlistul.");
+    else toast(`Playlistul se numește acum „${name}"`, "success");
+    loadPlaylists();
+    return ok;
+  };
+
   const handleDeletePlaylist = async (id: number) => {
     if (!(await confirmDialog("Ștergi playlistul? Piesele rămân în librărie."))) return;
     if (!(await deletePlaylist(id))) {
@@ -478,7 +488,13 @@ function App() {
               ＋ Adaugă
             </button>
             <ThemeToggle />
-            <span className="user-name">{user}</span>
+            <button
+              className="user-name user-name-btn"
+              onClick={() => changeTab("profile")}
+              title="Profilul tău"
+            >
+              {user}
+            </button>
             <button className="user-logout" onClick={handleLogout}>
               Ieși din cont
             </button>
@@ -526,6 +542,8 @@ function App() {
               />
             )}
 
+            {!showArtist && tab === "profile" && <ProfilePage username={user} onLogout={handleLogout} />}
+
             {!showArtist && tab === "stats" && (
               <StatsPage
                 currentId={current?.id ?? null}
@@ -543,6 +561,7 @@ function App() {
                 onBack={() => setSelectedPlaylistId(null)}
                 onCreate={handleCreatePlaylist}
                 onDeletePlaylist={handleDeletePlaylist}
+                onRename={handleRenamePlaylist}
               >
                 <TrackList
                   tracks={visibleTracks}

@@ -244,6 +244,23 @@ Pentru a vedea varianta de telefon pe calculator: în Chrome, F12, apoi Ctrl+Shi
 - Nu există încă limitare a numărului de cereri (rate limiting) și nici recuperare de parolă
 - Istoricul de ascultare nu se curăță când o piesă e ștearsă (piesele șterse sunt doar ignorate la afișare)
 
+
+## Teste
+
+Testele folosesc o bază de date H2 în memorie (`src/test/resources/application.properties`), deci nu ating
+PostgreSQL-ul și nu au nevoie de Docker sau de variabile de mediu.
+
+- `TrackVisibilityTest`: regulile de vizibilitate (publică / privată), fără server
+- `ApiIntegrationTest`: pornește aplicația și o folosește prin HTTP: 401 fără token, cont nou și token valid,
+  proprietarul unei piese, 403 la piesele și playlisturile altcuiva, piese private ascunse altor utilizatori
+
+Rulare din IntelliJ: click dreapta pe `src/test/java` → *Run 'Tests in java'* (Ctrl+Shift+F10).
+Rulare din terminal, din folderul `backend`:
+
+```
+mvnw test
+```
+
 ## De făcut
 
 - Piese publice sau private

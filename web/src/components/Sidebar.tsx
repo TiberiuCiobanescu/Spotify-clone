@@ -3,7 +3,7 @@ import logo from "../assets/logo.png";
 import type { Playlist } from "../types";
 import PlaylistMosaic from "./PlaylistMosaic";
 
-export type Tab = "home" | "search" | "liked" | "stats" | "playlists" | "add";
+export type Tab = "home" | "search" | "liked" | "stats" | "playlists" | "add" | "profile";
 
 type Props = {
   tab: Tab;

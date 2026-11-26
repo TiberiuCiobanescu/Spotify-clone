@@ -78,7 +78,7 @@ class ApiIntegrationTest {
         return "Bearer " + token;
     }
 
-    // ---------- Testele ----------
+    // ---------- Autentificare ----------
 
     @Test
     @DisplayName("Fără token, API-ul răspunde 401")
@@ -101,6 +101,8 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/tracks").header("Authorization", bearer(token)))
                 .andExpect(status().isOk());
     }
+
+    // ---------- Piese ----------
 
     @Test
     @DisplayName("Piesa creată primește ca proprietar utilizatorul logat")
@@ -213,6 +215,8 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.isPublic").value(false));
     }
 
+    // ---------- Playlisturi ----------
+
     @Test
     @DisplayName("Playlisturile sunt private: altcineva primește 403")
     void playlistulAltcuivaEsteInterzis() throws Exception {
@@ -231,5 +235,75 @@ class ApiIntegrationTest {
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/api/playlists/" + id).header("Authorization", bearer(tokenBogdan)))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Proprietarul își poate redenumi playlistul; altcineva primește 403")
+    void redenumirePlaylist() throws Exception {
+        String tokenAna = inregistreaza(unic("ana"));
+        String tokenBogdan = inregistreaza(unic("bogdan"));
+        String response = mvc.perform(post("/api/playlists")
+                        .header("Authorization", bearer(tokenAna))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"Vechi\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Number id = JsonPath.read(response, "$.id");
+
+        mvc.perform(put("/api/playlists/" + id)
+                        .header("Authorization", bearer(tokenAna))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"  Nou  \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Nou"));
+
+        mvc.perform(put("/api/playlists/" + id)
+                        .header("Authorization", bearer(tokenBogdan))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"Furat\"}"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(put("/api/playlists/" + id)
+                        .header("Authorization", bearer(tokenAna))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"   \"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    // ---------- Profil ----------
+
+    @Test
+    @DisplayName("Schimbarea parolei cere parola actuală corectă")
+    void schimbareParolaCuParolaGresita() throws Exception {
+        String token = inregistreaza(unic("ana"));
+        mvc.perform(put("/api/account/password")
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\": \"gresita\", \"newPassword\": \"parola-noua-123\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("După schimbarea parolei, merge doar parola nouă")
+    void schimbareParolaFunctioneaza() throws Exception {
+        String ana = unic("ana");
+        String token = inregistreaza(ana);
+
+        mvc.perform(put("/api/account/password")
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\": \"parola-de-test-123\", \"newPassword\": \"parola-noua-123\"}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\": \"%s\", \"password\": \"parola-de-test-123\"}".formatted(ana)))
+                .andExpect(status().isUnauthorized());
+
+        mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\": \"%s\", \"password\": \"parola-noua-123\"}".formatted(ana)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty());
     }
 }
