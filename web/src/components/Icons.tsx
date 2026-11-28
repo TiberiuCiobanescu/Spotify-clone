@@ -240,3 +240,48 @@ export function AlertIcon(p: IconProps) {
     </Base>
   );
 }
+
+// ---------- Redare (ecranul mare) ----------
+
+export function ShuffleIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <path d="M16 4h4v4" />
+      <path d="M4 19.5L20 4" />
+      <path d="M20 16v4h-4" />
+      <path d="M14.5 14.5L20 20" />
+      <path d="M4 4.5l5 5" />
+    </Base>
+  );
+}
+
+export function RepeatIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <path d="M17 2.5l3 3-3 3" />
+      <path d="M4 11.5v-1a5 5 0 0 1 5-5h11" />
+      <path d="M7 21.5l-3-3 3-3" />
+      <path d="M20 12.5v1a5 5 0 0 1-5 5H4" />
+    </Base>
+  );
+}
+
+export function HeartIcon({ filled = false, ...p }: IconProps & { filled?: boolean }) {
+  return (
+    <svg
+      width={p.size ?? 18}
+      height={p.size ?? 18}
+      viewBox="0 0 24 24"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`icon ${p.className ?? ""}`}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.5 2.7C19.5 15.4 12 20 12 20z" />
+    </svg>
+  );
+}

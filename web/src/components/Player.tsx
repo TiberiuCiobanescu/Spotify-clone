@@ -668,6 +668,7 @@ export default function Player({
       </div>
 
       <audio
+        id="main-audio"
         ref={audioRef}
         autoPlay
         crossOrigin="anonymous"

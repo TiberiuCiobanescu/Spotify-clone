@@ -799,6 +799,23 @@ function App() {
           onPrev={goPrev}
           onNext={goNext}
           onToggle={togglePlay}
+          shuffle={shuffle}
+          repeat={repeat}
+          onToggleShuffle={() => setShuffle((s) => !s)}
+          onCycleRepeat={cycleRepeat}
+          liked={likedIds.has(current.id)}
+          onToggleLike={() => {
+            // folosim varianta din listă, ca inimioara să fie la fel peste tot
+            const fresh = tracks.find((t) => t.id === current.id) ?? current;
+            handleToggleLike(fresh);
+          }}
+          queue={queue}
+          upcoming={upcoming}
+          onPlayFromQueue={playFromQueue}
+          onRemoveFromQueue={removeFromQueue}
+          onMoveInQueue={moveInQueue}
+          onClearQueue={clearQueue}
+          onSelectUpcoming={jumpTo}
         />
       )}
     </div>
