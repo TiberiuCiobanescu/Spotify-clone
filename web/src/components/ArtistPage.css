@@ -1,81 +1,1161 @@
-.artist-back {
-    background: rgba(255, 255, 255, 0.08);
+/* ---------- Pagina artistului, în stilul Spotify ---------- */
+
+.artist-page {
+    position: relative;
+}
+
+/* ---------- Bannerul ---------- */
+
+.artist-hero {
+    position: relative;
+    height: 340px;
+    margin-bottom: 20px;
+    border-radius: 14px;
+    overflow: hidden;
+    isolation: isolate;
     color: #fff;
+}
+
+.artist-hero-bg {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+}
+
+.artist-hero-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+    display: block;
+}
+
+/* Fără banner, dar cu poză: folosim poza, mărită și încețoșată */
+.artist-hero-img.blurred {
+    filter: blur(40px) saturate(1.3);
+    transform: scale(1.3);
+    opacity: 0.75;
+}
+
+/* Umbra de jos, ca textul alb să se citească pe orice poză */
+.artist-hero-shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.72) 100%);
+}
+
+.artist-back {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: none;
-    border-radius: 999px;
-    padding: 8px 16px;
-    font-size: 14px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: #fff;
     cursor: pointer;
-    margin-bottom: 24px;
+    transition: background 0.15s, transform 0.15s;
 }
 
 .artist-back:hover {
-    background: rgba(255, 255, 255, 0.16);
+    background: rgba(0, 0, 0, 0.65);
 }
 
-.artist-header {
+.artist-back:active {
+    transform: scale(0.94);
+}
+
+.artist-hero-content {
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    bottom: 26px;
     display: flex;
     align-items: flex-end;
     gap: 24px;
-    margin-bottom: 24px;
 }
 
-.artist-avatar {
-    width: 150px;
-    height: 150px;
+.artist-photo {
+    width: 168px;
+    height: 168px;
+    flex-shrink: 0;
     border-radius: 50%;
-    background: linear-gradient(135deg, #1ed760, #0b6b30);
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 64px;
-    font-weight: 800;
-    color: #fff;
-    flex-shrink: 0;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+.artist-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.artist-photo span {
+    font-size: 68px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+/* Cu banner adevărat, poza rotundă stă mai discret, ca la Spotify */
+.artist-hero.has-banner .artist-photo {
+    width: 120px;
+    height: 120px;
+    border: 3px solid rgba(255, 255, 255, 0.9);
+}
+
+.artist-hero.has-banner .artist-photo span {
+    font-size: 48px;
+}
+
+.artist-hero-text {
+    min-width: 0;
 }
 
 .artist-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-size: 13px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.artist-label.verified {
+    color: #fff;
+}
+
+.artist-verified-badge {
+    flex-shrink: 0;
 }
 
 .artist-name {
-    font-size: 56px;
+    font-size: clamp(36px, 6vw, 72px);
     font-weight: 800;
-    margin: 4px 0 8px;
-    line-height: 1.05;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    margin: 6px 0 10px;
     color: #fff;
+    overflow-wrap: anywhere;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.25);
 }
 
 .artist-count {
     margin: 0;
-    color: rgba(255, 255, 255, 0.7);
     font-size: 14px;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+/* ---------- Butoanele de sub banner ---------- */
+
+.artist-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 8px;
 }
 
 .artist-play {
     width: 56px;
     height: 56px;
-    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: none;
+    border-radius: 50%;
     background: #1ed760;
     color: #000;
-    font-size: 22px;
     cursor: pointer;
-    margin-bottom: 8px;
+    box-shadow: 0 8px 22px rgba(30, 215, 96, 0.25);
+    transition: transform 0.15s, background 0.15s;
 }
 
 .artist-play:hover {
-    transform: scale(1.06);
+    transform: scale(1.05);
+    background: #3be477;
+}
+
+.artist-play:active {
+    transform: scale(0.96);
+}
+
+.artist-outline-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 16px;
+    border: 1px solid rgba(128, 128, 128, 0.55);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-h, #fff);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.15s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.artist-outline-btn:hover:not(:disabled) {
+    border-color: var(--text-h, #fff);
+    transform: scale(1.02);
+}
+
+.artist-outline-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.artist-outline-btn.small {
+    height: 32px;
+    padding: 0 14px;
+}
+
+.artist-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: rgba(128, 128, 128, 0.18);
+    color: var(--text, #b3b3b3);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.artist-note {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--text, #b3b3b3);
 }
 
 .artist-section {
     font-size: 22px;
     font-weight: 700;
-    margin: 20px 0 12px;
+    letter-spacing: -0.02em;
+    margin: 24px 0 12px;
+    color: var(--text-h, #fff);
+}
+
+/* ---------- Populare ---------- */
+
+.artist-popular {
+    margin-bottom: 8px;
+}
+
+.artist-popular-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.artist-popular-period {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text, #b3b3b3);
+    opacity: 0.8;
+}
+
+.popular-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: 900px;
+}
+
+.popular-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 32px 44px minmax(0, 1fr) 110px 56px;
+    align-items: center;
+    gap: 14px;
+    padding: 7px 14px 7px 10px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text, #b3b3b3);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.popular-row:hover {
+    background: rgba(128, 128, 128, 0.12);
+}
+
+.popular-row:active {
+    background: rgba(128, 128, 128, 0.18);
+}
+
+.popular-rank {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text, #b3b3b3);
+}
+
+.popular-row.active .popular-rank {
+    color: #1ed760;
+}
+
+.popular-play {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-h, #fff);
+}
+
+.popular-row:hover .popular-num {
+    visibility: hidden;
+}
+
+.popular-row:hover .popular-play {
+    display: flex;
+}
+
+.popular-cover {
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.popular-cover .cover {
+    width: 100%;
+    height: 100%;
+    border-radius: 6px;
+    font-size: 18px;
+}
+
+.popular-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.popular-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-h, #fff);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.popular-row.active .popular-title {
+    color: #1ed760;
+}
+
+.popular-plays-mobile {
+    display: none;
+    font-size: 13px;
+}
+
+.popular-plays,
+.popular-duration {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.popular-plays {
+    text-align: right;
+}
+
+.popular-duration {
+    text-align: right;
+}
+
+.artist-text-link {
+    margin: 10px 0 0 10px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text, #b3b3b3);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.artist-text-link:hover {
+    color: var(--text-h, #fff);
+}
+
+/* ---------- Despre ---------- */
+
+.artist-about {
+    margin-top: 12px;
+}
+
+/* Cardul: poza în stânga, textul în dreapta. Tot cardul se apasă și deschide textul întreg. */
+.artist-about-card {
+    width: 100%;
+    max-width: 900px;
+    display: grid;
+    grid-template-columns: minmax(200px, 300px) 1fr;
+    padding: 0;
+    border: 1px solid rgba(128, 128, 128, 0.14);
+    border-radius: 14px;
+    overflow: hidden;
+    background: rgba(128, 128, 128, 0.08);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.artist-about-card:hover {
+    background: rgba(128, 128, 128, 0.13);
+    border-color: rgba(128, 128, 128, 0.24);
+}
+
+.artist-about-card:active {
+    transform: scale(0.995);
+}
+
+.artist-about-media {
+    position: relative;
+    min-height: 260px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     color: #fff;
+    font-size: 72px;
+    font-weight: 700;
+    overflow: hidden;
+}
+
+.artist-about-media img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+
+.artist-about-card:hover .artist-about-media img {
+    transform: scale(1.03);
+}
+
+.artist-about-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: 26px 30px;
+}
+
+.artist-about-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-h, #fff);
+}
+
+.artist-about-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text, #b3b3b3);
+}
+
+.artist-bio {
+    margin: 16px 0 0;
+    font-size: 15px;
+    line-height: 1.7;
+    white-space: pre-line;
+    color: var(--text, #b3b3b3);
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.artist-more {
+    align-self: flex-start;
+    margin-top: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-h, #fff);
+}
+
+.artist-about-card:hover .artist-more {
+    text-decoration: underline;
+}
+
+/* Fără descriere: un loc gol, doar pentru cine poate edita */
+.artist-about-empty {
+    max-width: 900px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 22px;
+    border: 1px dashed rgba(128, 128, 128, 0.35);
+    border-radius: 14px;
+}
+
+.artist-about-empty p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text, #b3b3b3);
+}
+
+/* ---------- Fereastra cu textul întreg ---------- */
+
+.artist-modal-backdrop.about {
+    background: rgba(0, 0, 0, 0.72);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+}
+
+.about-dialog {
+    position: relative;
+    width: 100%;
+    max-width: 640px;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border-radius: 18px;
+    background: #141519;
+    color: #fff;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    animation: artist-rise 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.about-dialog-hero {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+}
+
+.about-dialog-hero img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+}
+
+.about-dialog-initial {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 120px;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+/* poza se topește în fundalul ferestrei */
+.about-dialog-shade {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgba(20, 21, 25, 0) 40%, rgba(20, 21, 25, 0.7) 75%, #141519 100%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 22%);
+}
+
+.about-dialog-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.15s;
+}
+
+.about-dialog-close:hover {
+    background: rgba(0, 0, 0, 0.7);
+}
+
+.about-dialog-close:active {
+    transform: scale(0.94);
+}
+
+.about-dialog-title {
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    bottom: 18px;
+}
+
+.about-dialog-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.about-dialog-title h2 {
+    margin: 6px 0 0;
+    font-size: clamp(30px, 5vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+    color: #fff;
+}
+
+.about-dialog-body {
+    padding: 8px 28px 30px;
+}
+
+.about-dialog-stats {
+    display: flex;
+    gap: 28px;
+    padding: 4px 0 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.about-dialog-stats div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.about-dialog-stats strong {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+}
+
+.about-dialog-stats span {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.about-dialog-body p {
+    margin: 0 0 14px;
+    font-size: 15px;
+    line-height: 1.75;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.about-dialog-body p:last-child {
+    margin-bottom: 0;
+}
+
+/* primul paragraf, puțin mai mare și mai deschis, ca într-un articol */
+.about-dialog-body p.lead {
+    font-size: 17px;
+    line-height: 1.65;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+/* ---------- Ferestrele (revendicare și editare) ---------- */
+
+.artist-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    animation: artist-fade 0.18s ease-out;
+}
+
+.artist-modal {
+    width: 100%;
+    max-width: 520px;
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 20px 22px 22px;
+    border-radius: 14px;
+    background: #1c1d22;
+    color: #fff;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    animation: artist-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-theme="light"] .artist-modal {
+    background: #fff;
+    color: #111;
+}
+
+.artist-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.artist-modal-head h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: inherit;
+}
+
+.artist-modal-text {
+    margin: 0 0 16px;
+    font-size: 14px;
+    line-height: 1.5;
+    opacity: 0.75;
+}
+
+.artist-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.artist-icon-btn {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: rgba(128, 128, 128, 0.16);
+    color: inherit;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.artist-icon-btn:hover:not(:disabled) {
+    background: rgba(128, 128, 128, 0.3);
+}
+
+.artist-icon-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.artist-text-btn {
+    padding: 8px 12px;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0.75;
+    cursor: pointer;
+}
+
+.artist-text-btn:hover {
+    opacity: 1;
+}
+
+.artist-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.artist-field>span {
+    opacity: 0.8;
+}
+
+.artist-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    min-height: 96px;
+    font: inherit;
+    font-size: 16px;
+    /* sub 16px, iPhone-ul mărește pagina când scrii */
+    line-height: 1.45;
+}
+
+.artist-error {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: #f3727f;
+}
+
+.artist-hint {
+    margin: 6px 0 0;
+    font-size: 12px;
+    opacity: 0.6;
+}
+
+.artist-edit-block {
+    padding: 14px 0;
+    border-top: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.artist-edit-block:first-of-type {
+    border-top: none;
+    padding-top: 0;
+}
+
+.artist-edit-label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 1 !important;
+}
+
+.artist-edit-banner {
+    position: relative;
+    height: 120px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.artist-edit-banner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Bannerul cu poză: are forma bannerului de pe pagină și se poate trage */
+.artist-edit-banner.positioner {
+    height: auto;
+    aspect-ratio: 4 / 1;
+    cursor: grab;
+    touch-action: none;
+    /* pe telefon, tragerea mută poza, nu pagina */
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.artist-edit-banner.positioner.dragging {
+    cursor: grabbing;
+}
+
+.artist-edit-banner.positioner img {
+    pointer-events: none;
+}
+
+.positioner-hint {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.9;
+    transition: opacity 0.15s;
+}
+
+.artist-edit-banner.positioner.dragging .positioner-hint {
+    opacity: 0;
+}
+
+.artist-edit-photo-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.artist-edit-photo {
+    position: relative;
+    width: 84px;
+    height: 84px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 34px;
+    font-weight: 700;
+}
+
+.artist-edit-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.artist-edit-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    animation: artist-pulse 1.2s ease-in-out infinite;
+}
+
+.artist-edit-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.artist-edit-row.between {
+    justify-content: space-between;
+    margin-top: 10px;
+}
+
+.artist-edit-row.between .artist-hint {
+    margin: 0;
+}
+
+.artist-modal .artist-outline-btn {
+    color: inherit;
+}
+
+@keyframes artist-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes artist-rise {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+    }
+}
+
+@keyframes artist-pulse {
+    50% {
+        opacity: 0.7;
+    }
+}
+
+/* ---------- Telefon ---------- */
+
+@media (max-width: 860px) {
+
+    /* bannerul ocupă toată lățimea ecranului, fără colțuri */
+    .artist-hero {
+        height: 300px;
+        margin: -8px -16px 16px;
+        border-radius: 0;
+    }
+
+    .artist-back {
+        top: 12px;
+        left: 16px;
+    }
+
+    .artist-hero-content {
+        left: 16px;
+        right: 16px;
+        bottom: 18px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+    }
+
+    .artist-photo {
+        width: 112px;
+        height: 112px;
+    }
+
+    .artist-photo span {
+        font-size: 46px;
+    }
+
+    .artist-hero.has-banner .artist-photo {
+        width: 72px;
+        height: 72px;
+        border-width: 2px;
+    }
+
+    .artist-hero.has-banner .artist-photo span {
+        font-size: 30px;
+    }
+
+    .artist-name {
+        font-size: 40px;
+        margin: 4px 0 6px;
+    }
+
+    .artist-actions {
+        gap: 12px;
+    }
+
+    .artist-play {
+        width: 52px;
+        height: 52px;
+        order: 10;
+        /* butonul verde stă în dreapta, ca în aplicația Spotify */
+        margin-left: auto;
+    }
+
+    .artist-section {
+        font-size: 20px;
+        margin: 20px 0 10px;
+    }
+
+    .artist-about-card {
+        grid-template-columns: 1fr;
+    }
+
+    .artist-about-media {
+        min-height: 0;
+        aspect-ratio: 16 / 10;
+    }
+
+    .artist-about-body {
+        padding: 18px 18px 20px;
+    }
+
+    .artist-about-name {
+        font-size: 20px;
+    }
+
+    .artist-bio {
+        -webkit-line-clamp: 4;
+        line-clamp: 4;
+    }
+
+    .artist-about-empty {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .about-dialog {
+        max-width: none;
+        max-height: 92dvh;
+        border-radius: 18px 18px 0 0;
+        animation: artist-sheet 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .about-dialog-hero {
+        aspect-ratio: 4 / 3;
+    }
+
+    .about-dialog-title {
+        left: 18px;
+        right: 18px;
+    }
+
+    .about-dialog-body {
+        padding: 6px 18px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    /* Populare pe telefon: ascultările trec sub titlu */
+    .popular-row {
+        grid-template-columns: 22px 48px minmax(0, 1fr) auto;
+        gap: 12px;
+        padding: 6px 0;
+    }
+
+    .popular-row:hover {
+        background: transparent;
+    }
+
+    .popular-row:hover .popular-num {
+        visibility: visible;
+    }
+
+    .popular-row:hover .popular-play {
+        display: none;
+    }
+
+    .popular-cover {
+        width: 48px;
+        height: 48px;
+    }
+
+    .popular-plays {
+        display: none;
+    }
+
+    .popular-plays-mobile {
+        display: block;
+    }
+
+    .artist-text-link {
+        margin-left: 0;
+    }
+
+    /* fereastra urcă de jos, ca o foaie */
+    .artist-modal-backdrop {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .artist-modal {
+        max-width: none;
+        max-height: 88dvh;
+        border-radius: 16px 16px 0 0;
+        padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+        animation: artist-sheet 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+}
+
+@keyframes artist-sheet {
+    from {
+        transform: translateY(100%);
+    }
 }

@@ -1,0 +1,16 @@
+/* Numele artistului din player și din panoul „Acum cântă" */
+.artist-name-link {
+    color: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    text-underline-offset: 2px;
+    transition: color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.artist-name-link:hover,
+.artist-name-link:focus-visible {
+    color: var(--text-h, #fff);
+    text-decoration: underline;
+    outline: none;
+}

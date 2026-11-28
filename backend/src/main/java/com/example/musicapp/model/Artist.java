@@ -30,6 +30,9 @@ public class Artist {
 
     private String bannerPath;
 
+    // ce parte din banner se vede, de sus (0) până jos (100); null = mijlocul
+    private Integer bannerPosition;
+
     @Column(length = 1000)
     private String bio;
 

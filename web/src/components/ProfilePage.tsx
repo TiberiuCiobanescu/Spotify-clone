@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import "./ProfilePage.css";
 import { changePassword, getAccount, type Account } from "../api";
+import ArtistClaims from "./ArtistClaims";
 
 type Props = {
   username: string;
@@ -134,6 +135,8 @@ export default function ProfilePage({ username, onLogout }: Props) {
           </button>
         </form>
       </section>
+
+      <ArtistClaims />
 
       <section className="profile-card">
         <h2 className="profile-card-title">Sesiune</h2>

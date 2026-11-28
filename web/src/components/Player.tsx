@@ -5,6 +5,7 @@ import type { Track } from "../types";
 import { streamUrl, coverUrl } from "../api";
 import { setLevel, isWatched, getBars, resetBars, BAR_COUNT } from "../audioLevel";
 import Cover from "./Cover";
+import ArtistLinks from "./ArtistLinks";
 import { NextIcon, PauseIcon, PlayIcon, PrevIcon } from "./Icons";
 
 export type RepeatMode = "off" | "all" | "one";
@@ -19,6 +20,7 @@ type Props = {
   onPlayingChange: (playing: boolean) => void;
   onPrev: () => void;
   onNext: () => void;
+  onArtistClick?: (name: string) => void; // deschide pagina artistului
 };
 
 const formatTime = (seconds: number) => {
@@ -119,6 +121,7 @@ export default function Player({
   onPlayingChange,
   onPrev,
   onNext,
+  onArtistClick,
 }: Props) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
@@ -570,7 +573,7 @@ export default function Player({
             {track.title}
           </div>
           <div style={{ fontSize: 12, color: "var(--text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {track.artist ?? "Artist Necunoscut"}
+            <ArtistLinks artist={track.artist} onArtistClick={onArtistClick} />
           </div>
         </div>
       </div>

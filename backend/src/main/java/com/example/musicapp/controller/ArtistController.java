@@ -9,6 +9,7 @@ import com.example.musicapp.repository.ArtistRepository;
 import com.example.musicapp.repository.TrackRepository;
 import com.example.musicapp.storage.FileStorage;
 import com.example.musicapp.util.ArtistNames;
+import jakarta.persistence.EntityManager;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,17 +41,20 @@ public class ArtistController {
     private final TrackRepository trackRepository;
     private final FileStorage storage;
     private final AdminService adminService;
+    private final EntityManager entityManager;
 
     public ArtistController(ArtistRepository artistRepository,
                             ArtistClaimRepository claimRepository,
                             TrackRepository trackRepository,
                             FileStorage storage,
-                            AdminService adminService) {
+                            AdminService adminService,
+                            EntityManager entityManager) {
         this.artistRepository = artistRepository;
         this.claimRepository = claimRepository;
         this.trackRepository = trackRepository;
         this.storage = storage;
         this.adminService = adminService;
+        this.entityManager = entityManager;
     }
 
     // ---------- Ce trimitem frontendului ----------
@@ -58,7 +63,7 @@ public class ArtistController {
     public record ArtistProfile(Long id, String name, String bio, boolean verified,
                                 boolean hasPhoto, boolean hasBanner, long version,
                                 boolean canEdit, boolean claimable, String claimStatus,
-                                int trackCount) {
+                                int trackCount, int bannerPosition) {
     }
 
     // Pentru cercurile de pe Acasă: doar artiștii care au poză
@@ -72,6 +77,13 @@ public class ArtistController {
     }
 
     public record BioRequest(String bio) {
+    }
+
+    public record BannerPositionRequest(Integer position) {
+    }
+
+    // O piesă din „Populare": id-ul ei și de câte ori a fost ascultată în perioada aleasă
+    public record PopularTrack(Long trackId, long plays) {
     }
 
     // ---------- Ajutoare ----------
@@ -110,11 +122,12 @@ public class ArtistController {
         }
         if (a == null) {
             return new ArtistProfile(null, fallbackName, null, false, false, false, 0,
-                    adminService.isAdmin(auth), true, claimStatus, trackCount);
+                    adminService.isAdmin(auth), true, claimStatus, trackCount, 50);
         }
         return new ArtistProfile(a.getId(), a.getName(), a.getBio(), a.isVerified(),
                 a.getPhotoPath() != null, a.getBannerPath() != null, a.getUpdatedAt().toEpochMilli(),
-                canEdit(a, auth), a.getOwnerUsername() == null, claimStatus, trackCount);
+                canEdit(a, auth), a.getOwnerUsername() == null, claimStatus, trackCount,
+                a.getBannerPosition() == null ? 50 : a.getBannerPosition());
     }
 
     // Profilul există în baza de date sau îl creăm acum (doar pentru un artist care apare în piese)
@@ -159,6 +172,48 @@ public class ArtistController {
             artist = Optional.of(getOrCreate(key, display));
         }
         return ResponseEntity.ok(toProfile(artist.orElse(null), key, display, found.count(), auth));
+    }
+
+    // ---------- Populare ----------
+
+    // GET /api/artists/popular?name=RAVA&days=30
+    // Piesele artistului ascultate cel mai des de toți utilizatorii în ultimele `days` zile (cel mult 10).
+    @GetMapping("/popular")
+    public List<PopularTrack> popular(@RequestParam String name,
+                                      @RequestParam(defaultValue = "30") int days,
+                                      Authentication auth) {
+        String key = ArtistNames.key(name);
+        if (key.isEmpty()) return List.of();
+
+        // întâi piesele artistului pe care le poți vedea (cele private ale altora nu apar)
+        List<Long> ids = new ArrayList<>();
+        for (Track t : trackRepository.findAll()) {
+            if (!TrackController.canSee(t, auth)) continue;
+            for (String n : ArtistNames.split(t.getArtist())) {
+                if (ArtistNames.key(n).equals(key)) {
+                    ids.add(t.getId());
+                    break;
+                }
+            }
+        }
+        if (ids.isEmpty()) return List.of();
+
+        int period = Math.max(1, Math.min(days, 365));
+        Instant since = Instant.now().minus(Duration.ofDays(period));
+
+        // apoi numărăm ascultările lor din istoric, direct în baza de date
+        List<Object[]> rows = entityManager.createQuery(
+                        "select p.trackId, count(p) from PlayHistory p " +
+                                "where p.trackId in :ids and p.playedAt >= :since " +
+                                "group by p.trackId order by count(p) desc", Object[].class)
+                .setParameter("ids", ids)
+                .setParameter("since", since)
+                .setMaxResults(10)
+                .getResultList();
+
+        return rows.stream()
+                .map(r -> new PopularTrack((Long) r[0], ((Number) r[1]).longValue()))
+                .toList();
     }
 
     // Toți artiștii cu poză, pentru cercurile de pe Acasă și din căutare
@@ -220,6 +275,22 @@ public class ArtistController {
         return ResponseEntity.ok(toProfile(a, a.getNameKey(), a.getName(), found.count(), auth));
     }
 
+    // PUT /api/artists/{id}/banner-position  { "position": 35 }
+    // Ce parte din banner se vede: 0 = sus, 50 = mijloc, 100 = jos
+    @PutMapping("/{id}/banner-position")
+    public ResponseEntity<ArtistProfile> updateBannerPosition(@PathVariable Long id,
+                                                              @RequestBody BannerPositionRequest body,
+                                                              Authentication auth) {
+        Artist a = artistRepository.findById(id).orElse(null);
+        if (a == null) return ResponseEntity.notFound().build();
+        if (!canEdit(a, auth)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        if (body.position() == null) return ResponseEntity.badRequest().build();
+        a.setBannerPosition(Math.max(0, Math.min(100, body.position())));
+        artistRepository.save(a);
+        Found found = findInTracks(a.getNameKey(), auth);
+        return ResponseEntity.ok(toProfile(a, a.getNameKey(), a.getName(), found.count(), auth));
+    }
+
     // POST /api/artists/{id}/photo sau /banner, cu fișierul în câmpul "file"
     @PostMapping("/{id}/{kind}")
     public ResponseEntity<ArtistProfile> uploadImage(@PathVariable Long id, @PathVariable String kind,
@@ -242,7 +313,10 @@ public class ArtistController {
 
         String oldKey = isPhoto ? a.getPhotoPath() : a.getBannerPath();
         if (isPhoto) a.setPhotoPath(newKey);
-        else a.setBannerPath(newKey);
+        else {
+            a.setBannerPath(newKey);
+            a.setBannerPosition(null); // bannerul nou pornește de la mijloc
+        }
         a.setUpdatedAt(Instant.now());
         artistRepository.save(a);
         if (oldKey != null) storage.delete(oldKey);

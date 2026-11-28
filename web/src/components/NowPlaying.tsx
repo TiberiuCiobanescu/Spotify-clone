@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Track } from "../types";
 import Cover from "./Cover";
+import ArtistLinks from "./ArtistLinks";
 import { CloseIcon, GripIcon, MusicIcon } from "./Icons";
 import "./Queue.css";
 
@@ -16,6 +17,7 @@ type Props = {
   onRemoveFromQueue: (index: number) => void;
   onMoveInQueue: (from: number, to: number) => void;
   onClearQueue: () => void;
+  onArtistClick?: (name: string) => void; // deschide pagina artistului
 };
 
 export default function NowPlaying({
@@ -30,6 +32,7 @@ export default function NowPlaying({
   onRemoveFromQueue,
   onMoveInQueue,
   onClearQueue,
+  onArtistClick,
 }: Props) {
   // Tragerea pieselor în coadă (drag & drop)
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -71,7 +74,9 @@ export default function NowPlaying({
       </div>
 
       <h2 className="np-title">{track.title}</h2>
-      <p className="np-artist">{track.artist ?? "Artist Necunoscut"}</p>
+      <p className="np-artist">
+        <ArtistLinks artist={track.artist} onArtistClick={onArtistClick} />
+      </p>
 
       {queue.length > 0 && (
         <>

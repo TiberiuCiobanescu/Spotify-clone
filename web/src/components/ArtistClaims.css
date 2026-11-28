@@ -1,0 +1,113 @@
+/* Cererile de revendicare din profil (doar pentru administrator) */
+
+.claims-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    margin-left: 8px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #1ed760;
+    color: #000;
+    font-size: 12px;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+.claims-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.claim-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-top: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.claim-item:first-child {
+    border-top: none;
+    padding-top: 4px;
+}
+
+.claim-info {
+    min-width: 0;
+}
+
+.claim-artist {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-h, #fff);
+}
+
+.claim-meta {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--text, #b3b3b3);
+}
+
+.claim-message {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(128, 128, 128, 0.12);
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    color: var(--text-h, #fff);
+}
+
+.claim-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.claim-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+}
+
+.claim-btn:active {
+    transform: scale(0.96);
+}
+
+.claim-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.claim-btn.approve {
+    border: none;
+    background: #1ed760;
+    color: #000;
+}
+
+.claim-btn.reject {
+    border: 1px solid rgba(128, 128, 128, 0.55);
+    background: transparent;
+    color: var(--text-h, #fff);
+}
+
+@media (max-width: 600px) {
+    .claim-item {
+        flex-direction: column;
+        gap: 10px;
+    }
+}

@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import type { Playlist, Track } from "../types";
 import { splitArtists } from "../artists";
+import { ARTIST_UPDATED_EVENT, artistImageUrl, artistKey, getArtistPhotos, type ArtistPhoto } from "../api";
 import Cover from "./Cover";
 import PlaylistMosaic from "./PlaylistMosaic";
 import "./HomeShelves.css";
@@ -37,9 +39,28 @@ function topArtists(tracks: Track[]): ArtistInfo[] {
     .slice(0, 12);
 }
 
+// Pozele de profil ale artiștilor (cheie = numele cu litere mici → adresa pozei).
+// Se reîncarcă singure când cineva schimbă o poză pe pagina artistului.
+function useArtistPhotos(): Map<string, string> {
+  const [photos, setPhotos] = useState<Map<string, string>>(new Map());
+
+  useEffect(() => {
+    const load = () =>
+      getArtistPhotos().then((list: ArtistPhoto[]) =>
+        setPhotos(new Map(list.map((p) => [p.key, artistImageUrl(p.id, "photo", p.version)])))
+      );
+    load();
+    window.addEventListener(ARTIST_UPDATED_EVENT, load);
+    return () => window.removeEventListener(ARTIST_UPDATED_EVENT, load);
+  }, []);
+
+  return photos;
+}
+
 // Rândurile care se derulează în lateral pe pagina Acasă: playlisturile tale și artiștii tăi
 export default function HomeShelves({ playlists, tracks, onOpenPlaylist, onArtistClick }: Props) {
   const artists = topArtists(tracks);
+  const photos = useArtistPhotos();
 
   return (
     <>
@@ -79,7 +100,11 @@ export default function HomeShelves({ playlists, tracks, onOpenPlaylist, onArtis
                 title={a.name}
               >
                 <div className="shelf-artist-img">
-                  <Cover track={a.coverTrack} />
+                  {photos.has(artistKey(a.name)) ? (
+                    <img src={photos.get(artistKey(a.name))} alt="" loading="lazy" />
+                  ) : (
+                    <Cover track={a.coverTrack} />
+                  )}
                 </div>
                 <span className="shelf-name">{a.name}</span>
                 <span className="shelf-sub">Artist</span>

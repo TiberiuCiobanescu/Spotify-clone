@@ -361,3 +361,159 @@ export async function renamePlaylist(id: number, name: string): Promise<boolean>
   });
   return res.ok;
 }
+/* ---------- Artiști ---------- */
+
+const ARTISTS = `${BASE}/artists`;
+
+// Ce trimite serverul pentru pagina unui artist.
+// id e null când artistul nu are încă profil salvat (nimeni nu i-a pus poză sau bio).
+// claimStatus: starea ultimei tale cereri de revendicare (null dacă n-ai trimis niciuna)
+export type ArtistProfile = {
+  id: number | null;
+  name: string;
+  bio: string | null;
+  verified: boolean;
+  hasPhoto: boolean;
+  hasBanner: boolean;
+  version: number;
+  canEdit: boolean;
+  claimable: boolean;
+  claimStatus: "PENDING" | "APPROVED" | "REJECTED" | null;
+  trackCount: number;
+  bannerPosition: number; // ce parte din banner se vede: 0 = sus, 50 = mijloc, 100 = jos
+};
+
+export type ArtistPhoto = { id: number; name: string; key: string; version: number };
+
+export type ArtistClaim = {
+  id: number;
+  artistName: string;
+  username: string;
+  message: string | null;
+  createdAt: string;
+};
+
+export type ArtistImageKind = "photo" | "banner";
+
+// Cheia după care recunoaștem un artist: litere mici, fără spații în plus (ca pe server)
+export const artistKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+
+// Pozele artiștilor sunt publice, deci nu trebuie token. ?v= forțează reîncărcarea după o schimbare.
+export const artistImageUrl = (id: number, kind: ArtistImageKind, version: number) =>
+  `${ARTISTS}/${id}/${kind}?v=${version}`;
+
+// null = artistul nu există (nu apare în nicio piesă pe care o poți vedea)
+export async function getArtistProfile(name: string): Promise<ArtistProfile | null> {
+  const res = await authFetch(`${ARTISTS}/profile?name=${encodeURIComponent(name)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error("Nu pot încărca pagina artistului.");
+  return res.json();
+}
+
+// Artiștii care au poză de profil (pentru cercurile de pe Acasă)
+export async function getArtistPhotos(): Promise<ArtistPhoto[]> {
+  try {
+    const res = await authFetch(`${ARTISTS}/photos`);
+    return res.ok ? await res.json() : [];
+  } catch {
+    return [];
+  }
+}
+
+// Trimite cererea „Sunt acest artist". Întoarce null dacă a mers, altfel mesajul de eroare.
+export async function claimArtist(name: string, message: string): Promise<string | null> {
+  try {
+    const res = await authFetch(`${ARTISTS}/claim`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, message }),
+    });
+    if (res.ok) return null;
+    const data = await res.json().catch(() => ({}));
+    return data.error ?? "Nu am putut trimite cererea.";
+  } catch {
+    return "Nu mă pot conecta la server.";
+  }
+}
+
+// Încarcă poza de profil sau bannerul. Întoarce profilul nou sau un mesaj de eroare.
+export async function uploadArtistImage(
+  id: number,
+  kind: ArtistImageKind,
+  file: File
+): Promise<ArtistProfile | string> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    return "Alege o poză JPG, PNG sau WEBP.";
+  }
+  if (file.size > 8 * 1024 * 1024) return "Poza e prea mare (maxim 8 MB).";
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await authFetch(`${ARTISTS}/${id}/${kind}`, { method: "POST", body: formData });
+    if (res.status === 403) return "Nu ai voie să editezi acest artist.";
+    if (!res.ok) return "Poza nu s-a încărcat. Încearcă din nou.";
+    return await res.json();
+  } catch {
+    return "Nu mă pot conecta la server.";
+  }
+}
+
+export async function deleteArtistImage(id: number, kind: ArtistImageKind): Promise<ArtistProfile | null> {
+  const res = await authFetch(`${ARTISTS}/${id}/${kind}`, { method: "DELETE" });
+  return res.ok ? res.json() : null;
+}
+
+export async function updateArtistBio(id: number, bio: string): Promise<ArtistProfile | null> {
+  const res = await authFetch(`${ARTISTS}/${id}/bio`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bio }),
+  });
+  return res.ok ? res.json() : null;
+}
+
+// Salvează ce parte din banner se vede (0 = sus, 100 = jos)
+export async function updateBannerPosition(id: number, position: number): Promise<ArtistProfile | null> {
+  const res = await authFetch(`${ARTISTS}/${id}/banner-position`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ position: Math.round(position) }),
+  });
+  return res.ok ? res.json() : null;
+}
+
+// Cererile care așteaptă aprobare. null = nu ești administrator (secțiunea se ascunde).
+export async function getArtistClaims(): Promise<ArtistClaim[] | null> {
+  try {
+    const res = await authFetch(`${ARTISTS}/claims`);
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function approveClaim(id: number): Promise<boolean> {
+  const res = await authFetch(`${ARTISTS}/claims/${id}/approve`, { method: "POST" });
+  return res.ok;
+}
+
+export async function rejectClaim(id: number): Promise<boolean> {
+  const res = await authFetch(`${ARTISTS}/claims/${id}/reject`, { method: "POST" });
+  return res.ok;
+}
+
+// Anunță restul aplicației (de ex. cercurile de pe Acasă) că s-a schimbat poza unui artist
+export const ARTIST_UPDATED_EVENT = "artist-updated";
+export const notifyArtistUpdated = () => window.dispatchEvent(new Event(ARTIST_UPDATED_EVENT));
+
+// Piesele artistului ascultate cel mai des în ultimele `days` zile, de toți utilizatorii
+export type PopularTrack = { trackId: number; plays: number };
+
+export async function getPopularTracks(name: string, days = 30): Promise<PopularTrack[]> {
+  try {
+    const res = await authFetch(`${ARTISTS}/popular?name=${encodeURIComponent(name)}&days=${days}`);
+    return res.ok ? await res.json() : [];
+  } catch {
+    return [];
+  }
+}

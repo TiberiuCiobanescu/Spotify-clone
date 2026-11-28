@@ -4,6 +4,7 @@ import type { Track } from "../types";
 import { coverUrl } from "../api";
 import { BAR_COUNT, getBars, getLevel, watchLevel } from "../audioLevel";
 import Cover from "./Cover";
+import ArtistLinks from "./ArtistLinks";
 import type { RepeatMode } from "./Player";
 import {
   ChevronDownIcon,
@@ -43,6 +44,7 @@ type Props = {
   onMoveInQueue: (from: number, to: number) => void;
   onClearQueue: () => void;
   onSelectUpcoming: (track: Track) => void;
+  onArtistClick?: (name: string) => void; // închide ecranul mare și deschide pagina artistului
 };
 
 // Împiedică butonul să primească focus la click, ca tasta Spațiu să nu fie apăsată de două ori
@@ -109,6 +111,7 @@ export default function FullPlayer({
   onMoveInQueue,
   onClearQueue,
   onSelectUpcoming,
+  onArtistClick,
 }: Props) {
   const bgRef = useRef<HTMLImageElement>(null);
   const artRef = useRef<HTMLDivElement>(null);
@@ -222,7 +225,9 @@ export default function FullPlayer({
         <div className="fp-info-row">
           <div className="fp-info">
             <h2 className="fp-title">{track.title}</h2>
-            <p className="fp-artist">{track.artist ?? "Artist Necunoscut"}</p>
+            <p className="fp-artist">
+              <ArtistLinks artist={track.artist} onArtistClick={onArtistClick} />
+            </p>
           </div>
           <button
             className={`fp-like ${liked ? "liked" : ""}`}

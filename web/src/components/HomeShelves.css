@@ -61,6 +61,13 @@
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
 }
 
+.shelf-artist-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
 .shelf-artist-img .cover {
     width: 100%;
     height: 100%;

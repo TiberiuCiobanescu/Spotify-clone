@@ -336,6 +336,13 @@ function App() {
 
   const closeFullscreen = useCallback(() => setFullscreen(false), []);
 
+  // Click pe numele artistului din player, din panoul din dreapta sau din ecranul mare
+  const openArtist = (name: string) => {
+    setFullscreen(false);
+    setSelectedArtist(name);
+    document.querySelector(".main-view")?.scrollTo({ top: 0 });
+  };
+
   const cycleRepeat = () =>
     setRepeat((r) => (r === "off" ? "all" : r === "all" ? "one" : "off"));
 
@@ -553,6 +560,10 @@ function App() {
                 canPlay={playable.length > 0}
                 onBack={() => setSelectedArtist(null)}
                 onPlay={() => playable.length > 0 && jumpTo(playable[0])}
+                tracks={tracks}
+                currentId={current?.id ?? null}
+                isPlaying={isPlaying}
+                onPlayTrack={jumpTo}
               >
                 {sortBar}
                 {loadingTracks ? (
@@ -767,6 +778,7 @@ function App() {
         onRemoveFromQueue={removeFromQueue}
         onMoveInQueue={moveInQueue}
         onClearQueue={clearQueue}
+        onArtistClick={openArtist}
       />
 
       <MobileNav tab={tab} onChange={changeTab} />
@@ -799,6 +811,7 @@ function App() {
             onPlayingChange={setIsPlaying}
             onPrev={goPrev}
             onNext={goNext}
+            onArtistClick={openArtist}
           />
         </div>
       )}
@@ -828,6 +841,7 @@ function App() {
           onMoveInQueue={moveInQueue}
           onClearQueue={clearQueue}
           onSelectUpcoming={jumpTo}
+          onArtistClick={openArtist}
         />
       )}
     </div>
