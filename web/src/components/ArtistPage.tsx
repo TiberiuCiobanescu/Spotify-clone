@@ -112,6 +112,7 @@ export default function ArtistPage({
 }: Props) {
   const [profile, setProfile] = useState<ArtistProfile | null>(null);
   const [popular, setPopular] = useState<PopularTrack[]>([]);
+  const [coverLowRes, setCoverLowRes] = useState(false);
   const [editing, setEditing] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [bioOpen, setBioOpen] = useState(false);
@@ -122,6 +123,7 @@ export default function ArtistPage({
     setBioOpen(false);
     setEditing(false);
     setPopular([]);
+    setCoverLowRes(false);
     getArtistProfile(name)
       .then((p) => !cancelled && setProfile(p))
       .catch(() => {});
@@ -135,12 +137,29 @@ export default function ArtistPage({
   const h = hue(displayName.toLowerCase());
   const id = profile?.id ?? null;
   const photo = id !== null && profile?.hasPhoto ? artistImageUrl(id, "photo", profile.version) : null;
-  const banner = id !== null && profile?.hasBanner ? artistImageUrl(id, "banner", profile.version) : null;
 
   const fallback = `linear-gradient(135deg, hsl(${h} 55% 38%), hsl(${(h + 50) % 360} 60% 16%))`;
 
   const showClaim = profile && profile.claimable && !profile.canEdit && profile.claimStatus !== "PENDING";
   const pending = profile?.claimStatus === "PENDING" && profile.claimable;
+
+  // Pe telefon, cât timp ești sus pe pagină, bara de sus devine transparentă și stă peste poză
+  // (ca în aplicația Spotify). Când derulezi mai jos, își recapătă fundalul.
+  useEffect(() => {
+    const shell = document.querySelector(".shell");
+    const view = document.querySelector(".main-view");
+    if (!shell || !view) return;
+    const update = () => shell.classList.toggle("artist-top", view.scrollTop < 220);
+    update();
+    view.addEventListener("scroll", update, { passive: true });
+    return () => {
+      view.removeEventListener("scroll", update);
+      shell.classList.remove("artist-top");
+    };
+  }, []);
+
+  // toate ascultările pieselor lui în ultimele 30 de zile
+  const monthlyPlays = popular.reduce((sum, p) => sum + p.plays, 0);
 
   const updated = (p: ArtistProfile) => {
     setProfile(p);
@@ -149,18 +168,32 @@ export default function ArtistPage({
 
   return (
     <div className="artist-page">
-      {/* ---------- Bannerul cu poza și numele ---------- */}
-      <header className={`artist-hero ${banner ? "has-banner" : ""}`}>
+      {/* Lumina din spatele paginii: poza artistului, foarte încețoșată, care se stinge în jos */}
+      {photo && (
+        <div className="artist-ambient" aria-hidden="true">
+          <img src={photo} alt="" />
+        </div>
+      )}
+
+      {/* ---------- Coperta: poza de profil a artistului, pe toată lățimea ---------- */}
+      <header className={`artist-hero ${photo ? "has-banner" : ""}`}>
         <div className="artist-hero-bg" style={{ background: fallback }}>
-          {banner && (
+          {photo && coverLowRes && <img src={photo} alt="" className="artist-hero-img blurred" />}
+          {photo && (
             <img
-              src={banner}
+              src={photo}
               alt=""
-              className="artist-hero-img"
-              style={{ objectPosition: `center ${profile?.bannerPosition ?? 50}%` }}
+              className={`artist-hero-img ${coverLowRes ? "contained" : ""}`}
+              style={coverLowRes ? undefined : { objectPosition: `center ${profile?.bannerPosition ?? 50}%` }}
+              onLoad={(e) => {
+                // Poza e mai mică decât coperta? Atunci n-o mai întindem (ar ieși pixelată):
+                // o punem în dreapta la mărimea ei, iar restul se umple cu aceeași poză, încețoșată.
+                const img = e.currentTarget;
+                const box = img.closest(".artist-hero");
+                if (box) setCoverLowRes(img.naturalWidth < box.clientWidth * 0.85);
+              }}
             />
           )}
-          {!banner && photo && <img src={photo} alt="" className="artist-hero-img blurred" />}
         </div>
         <div className="artist-hero-shade" />
 
@@ -169,9 +202,12 @@ export default function ArtistPage({
         </button>
 
         <div className="artist-hero-content">
-          <div className="artist-photo" style={{ background: fallback }}>
-            {photo ? <img src={photo} alt={displayName} /> : <span>{displayName.charAt(0).toUpperCase()}</span>}
-          </div>
+          {/* fără poză: cerc colorat cu inițiala (cu poză, poza e chiar coperta) */}
+          {!photo && (
+            <div className="artist-photo" style={{ background: fallback }}>
+              <span>{displayName.charAt(0).toUpperCase()}</span>
+            </div>
+          )}
           <div className="artist-hero-text">
             {profile?.verified ? (
               <div className="artist-label verified">
@@ -182,7 +218,15 @@ export default function ArtistPage({
               <div className="artist-label">Artist</div>
             )}
             <h1 className="artist-name">{displayName}</h1>
-            <p className="artist-count">{countTracks(trackCount)}</p>
+            <p className="artist-count">
+              {countTracks(trackCount)}
+              {monthlyPlays > 0 && (
+                <>
+                  <span className="artist-dot">·</span>
+                  {countPlays(monthlyPlays)} luna aceasta
+                </>
+              )}
+            </p>
           </div>
         </div>
       </header>
@@ -257,7 +301,7 @@ export default function ArtistPage({
       )}
 
       {editing && profile && id !== null && (
-        <EditDialog profile={profile} id={id} photo={photo} banner={banner} fallback={fallback} onChange={updated} onClose={() => setEditing(false)} />
+        <EditDialog profile={profile} id={id} photo={photo} fallback={fallback} onChange={updated} onClose={() => setEditing(false)} />
       )}
 
       {bioOpen && profile?.bio && (
@@ -306,7 +350,7 @@ function PopularList({ popular, tracks, currentId, isPlaying, onPlay }: PopularP
     .filter((r): r is { track: Track; plays: number } => !!r.track && !!r.track.filePath);
 
   if (rows.length === 0) return null;
-  const shown = showAll ? rows : rows.slice(0, 5);
+  const shown = showAll ? rows.slice(0, 10) : rows.slice(0, 5);
 
   return (
     <section className="artist-popular">
@@ -548,18 +592,16 @@ type EditProps = {
   profile: ArtistProfile;
   id: number;
   photo: string | null;
-  banner: string | null;
   fallback: string;
   onChange: (p: ArtistProfile) => void;
   onClose: () => void;
 };
 
-function EditDialog({ profile, id, photo, banner, fallback, onChange, onClose }: EditProps) {
+function EditDialog({ profile, id, photo, fallback, onChange, onClose }: EditProps) {
   const [bio, setBio] = useState(profile.bio ?? "");
   const [busy, setBusy] = useState<string | null>(null); // ce se încarcă acum
   const [error, setError] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
-  const bannerInput = useRef<HTMLInputElement>(null);
 
   const pick = async (kind: ArtistImageKind, file: File | undefined) => {
     if (!file) return;
@@ -616,65 +658,42 @@ function EditDialog({ profile, id, photo, banner, fallback, onChange, onClose }:
 
   return (
     <Modal title="Editează profilul" onClose={onClose}>
-      {/* Banner */}
+      {/* Poza artistului (e și coperta paginii) */}
       <div className="artist-edit-block">
-        <div className="artist-edit-label">Banner</div>
-        {banner ? (
+        <div className="artist-edit-label">Poza artistului</div>
+        {photo ? (
           <BannerPositioner
-            src={banner}
+            src={photo}
             position={profile.bannerPosition ?? 50}
             onSave={async (pos) => {
               const result = await updateBannerPosition(id, pos);
               if (result) onChange(result);
-              else setError("Nu am putut salva poziția bannerului.");
+              else setError("Nu am putut salva poziția pozei.");
             }}
-            loading={busy === "banner"}
+            loading={busy === "photo"}
           />
         ) : (
           <div className="artist-edit-banner" style={{ background: fallback }}>
             <ImageIcon size={26} />
-            {busy === "banner" && <div className="artist-edit-loading">Se încarcă...</div>}
+            {busy === "photo" && <div className="artist-edit-loading">Se încarcă...</div>}
           </div>
         )}
         <div className="artist-edit-row">
-          <button className="artist-outline-btn small" onClick={() => bannerInput.current?.click()} disabled={busy !== null}>
+          <button className="artist-outline-btn small" onClick={() => photoInput.current?.click()} disabled={busy !== null}>
             <UploadIcon size={15} />
-            {banner ? "Schimbă bannerul" : "Adaugă banner"}
+            {photo ? "Schimbă poza" : "Adaugă poză"}
           </button>
-          {banner && (
-            <button className="artist-icon-btn" onClick={() => remove("banner")} disabled={busy !== null} aria-label="Șterge bannerul" title="Șterge bannerul">
+          {photo && (
+            <button className="artist-icon-btn" onClick={() => remove("photo")} disabled={busy !== null} aria-label="Șterge poza" title="Șterge poza">
               <TrashIcon size={16} />
             </button>
           )}
         </div>
         <p className="artist-hint">
-          {banner
-            ? "Trage poza în sus sau în jos ca să alegi ce se vede. Se salvează singur."
-            : "Ideal o poză lată, de exemplu 2400 × 800. Maxim 8 MB."}
+          {photo
+            ? "Apare sus, pe toată lățimea paginii, și în cercurile de pe Acasă. Trage poza în sus sau în jos ca să alegi ce se vede."
+            : "Apare sus, pe toată lățimea paginii, și în cercurile de pe Acasă. Cel mai bine arată o poză mare, de cel puțin 1500 px lățime. Maxim 8 MB."}
         </p>
-        {fileInput("banner", bannerInput)}
-      </div>
-
-      {/* Poza de profil */}
-      <div className="artist-edit-block">
-        <div className="artist-edit-label">Poza de profil</div>
-        <div className="artist-edit-photo-row">
-          <div className="artist-edit-photo" style={{ background: fallback }}>
-            {photo ? <img src={photo} alt="" /> : <span>{profile.name.charAt(0).toUpperCase()}</span>}
-            {busy === "photo" && <div className="artist-edit-loading" />}
-          </div>
-          <div className="artist-edit-row">
-            <button className="artist-outline-btn small" onClick={() => photoInput.current?.click()} disabled={busy !== null}>
-              <UploadIcon size={15} />
-              {photo ? "Schimbă poza" : "Adaugă poză"}
-            </button>
-            {photo && (
-              <button className="artist-icon-btn" onClick={() => remove("photo")} disabled={busy !== null} aria-label="Șterge poza" title="Șterge poza">
-                <TrashIcon size={16} />
-              </button>
-            )}
-          </div>
-        </div>
         {fileInput("photo", photoInput)}
       </div>
 
