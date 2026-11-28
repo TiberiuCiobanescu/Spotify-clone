@@ -1115,8 +1115,8 @@
     /* jos, poza se topește în fundalul paginii (doar poza și umbra, nu și textul) */
     .artist-hero-bg,
     .artist-hero-shade {
-        -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent 100%);
-        mask-image: linear-gradient(180deg, #000 82%, transparent 100%);
+        -webkit-mask-image: linear-gradient(180deg, #000 90%, transparent 100%);
+        mask-image: linear-gradient(180deg, #000 90%, transparent 100%);
     }
 
     /* artist fără poză: coperta e mai joasă, iar cercul cu inițiala mai mic */
@@ -1181,7 +1181,7 @@
     .artist-hero-content {
         left: 16px;
         right: 16px;
-        bottom: calc(18% + 6px);
+        bottom: calc(9% + 6px);
         flex-direction: column;
         align-items: flex-start;
         gap: 14px;
