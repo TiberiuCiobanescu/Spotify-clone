@@ -67,6 +67,8 @@ function App() {
   const [user, setUser] = useState<string | null>(getToken() ? getUsername() : null);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [loadingTracks, setLoadingTracks] = useState(true);
+  // Serverul gratuit „doarme" după 15 minute; cât se trezește, arătăm un mesaj și reîncercăm singuri
+  const [serverWaking, setServerWaking] = useState(false);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [recent, setRecent] = useState<Track[]>([]);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<number | null>(null);
@@ -112,14 +114,34 @@ function App() {
     };
   }, [current]);
 
-  const loadTracks = () => {
+  const loadTracks = (attempt = 0) => {
     getTracks()
-      .then(setTracks)
+      .then((list) => {
+        setTracks(list);
+        setLoadingTracks(false);
+        if (attempt > 0) {
+          // serverul tocmai s-a trezit: încărcăm și restul
+          setServerWaking(false);
+          loadPlaylists();
+          loadRecent();
+        }
+      })
       .catch(() => {
         // Dacă tokenul a expirat, api.ts ne-a scos deja din cont; nu arătăm eroarea de server
-        if (getToken()) toast("Nu mă pot conecta la server. Rulează backend-ul?");
-      })
-      .finally(() => setLoadingTracks(false));
+        if (!getToken()) {
+          setLoadingTracks(false);
+          return;
+        }
+        // Reîncercăm la 5 secunde, cam 2 minute în total, cât pornește serverul
+        if (attempt < 24) {
+          setServerWaking(true);
+          setTimeout(() => loadTracks(attempt + 1), 5000);
+          return;
+        }
+        setServerWaking(false);
+        setLoadingTracks(false);
+        toast("Nu mă pot conecta la server. Încearcă din nou peste câteva minute.");
+      });
   };
 
   const loadPlaylists = () => {
@@ -514,6 +536,13 @@ function App() {
               Ieși din cont
             </button>
           </div>
+
+          {serverWaking && (
+            <div className="server-waking" role="status">
+              <span className="server-waking-dot" aria-hidden="true" />
+              Se pornește serverul. Prima dată poate dura până la un minut.
+            </div>
+          )}
 
           <div key={pageKey} className="page-fade">
             {showArtist && (

@@ -10,6 +10,50 @@
     cursor: pointer;
 }
 
+/* ---------- Mesajul „Se pornește serverul" (calculator și telefon) ---------- */
+.server-waking {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: color-mix(in srgb, #1ed760 12%, transparent);
+    color: var(--text-h);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.server-waking-dot {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #1ed760;
+    animation: server-waking-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes server-waking-pulse {
+
+    0%,
+    100% {
+        opacity: 0.35;
+        transform: scale(0.8);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.15);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .server-waking-dot {
+        animation: none;
+    }
+}
+
 /* ---------- Câmpul de căutare, cu lupa desenată în stânga ---------- */
 .search-field {
     position: relative;
@@ -195,7 +239,8 @@
     }
 
     /* pe iPhone, un câmp sub 16px face pagina să se mărească singură la atingere */
-    .search-field .spotify-input {
+    .search-field .spotify-input,
+    .auth-input {
         font-size: 16px;
     }
 
