@@ -9,6 +9,58 @@
     cursor: pointer;
 }
 
+/* ---------- Câmpul de căutare, cu lupa desenată în stânga ---------- */
+.search-field {
+    position: relative;
+    margin-bottom: 14px;
+}
+
+.search-field-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    color: var(--text);
+    pointer-events: none;
+}
+
+.search-field .spotify-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding-left: 42px;
+}
+
+/* fără „x"-ul și lupa adăugate de browser în câmpurile de căutare */
+.search-field .spotify-input::-webkit-search-decoration,
+.search-field .spotify-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+/* ---------- Aplicația deschisă de pe ecranul de pornire (fără bara browserului) ---------- */
+@media (display-mode: standalone) {
+
+    html,
+    body {
+        overscroll-behavior-y: none;
+    }
+
+    /* butoanele și textele nu se selectează la apăsare lungă, ca într-o aplicație */
+    body {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    input,
+    textarea {
+        -webkit-user-select: text;
+        user-select: text;
+    }
+}
+
 /* ---------- Telefon și tabletă mică ---------- */
 @media (max-width: 860px) {
 
@@ -19,7 +71,7 @@
         gap: 0;
         height: 100vh;
         height: 100dvh;
-        padding: 0 0 calc(64px + env(safe-area-inset-bottom));
+        padding: env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom));
     }
 
     /* loc pentru bara de jos + playerul compact */
@@ -53,11 +105,16 @@
         display: inline-flex;
     }
 
-    /* Butonul „＋ Adaugă" din bara de sus */
+    /* pe iPhone, un câmp sub 16px face pagina să se mărească singură la atingere */
+    .search-field .spotify-input {
+        font-size: 16px;
+    }
+
+    /* Butonul „Adaugă" din bara de sus */
     .user-add {
         align-items: center;
         gap: 6px;
-        padding: 6px 12px;
+        padding: 6px 14px 6px 10px;
         border-radius: 999px;
         border: 1px solid rgba(255, 255, 255, 0.15);
         background: transparent;
@@ -65,6 +122,11 @@
         font-size: 13px;
         font-weight: 600;
         cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .user-add svg {
+        flex: 0 0 auto;
     }
 
     /* ---------- Bara de navigare de jos ---------- */
@@ -102,6 +164,31 @@
 
     .mobile-nav-item.active {
         color: var(--text-h);
+    }
+
+    .mobile-nav-item svg {
+        width: 24px;
+        height: 24px;
+        transition: transform 0.15s ease;
+    }
+
+    /* la apăsare, iconița se strânge puțin */
+    .mobile-nav-item:active svg {
+        transform: scale(0.88);
+    }
+
+    /* pagina curentă: iconița devine plină, ca în aplicațiile iOS */
+    .mobile-nav-item .nav-fill {
+        fill: transparent;
+        transition: fill 0.2s;
+    }
+
+    .mobile-nav-item.active .nav-fill {
+        fill: currentColor;
+    }
+
+    .mobile-nav-item.active svg {
+        stroke-width: 2.2;
     }
 
     /* ---------- Player compact, ca în aplicația Spotify ---------- */
@@ -297,7 +384,7 @@
 
     /* ---------- Ecranul mare ---------- */
     .fp-overlay {
-        padding: 48px 16px 32px;
+        padding: calc(48px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
         gap: 16px;
     }
 
@@ -308,7 +395,7 @@
     }
 
     .fp-overlay .fp-close {
-        top: 10px;
+        top: calc(10px + env(safe-area-inset-top));
         right: 12px;
     }
 

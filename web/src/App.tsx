@@ -413,7 +413,7 @@ function App() {
     loadPlaylists();
   };
 
-  // Butonul ✕ din interiorul unui playlist
+  // Butonul de scoatere din interiorul unui playlist
   const handleRemoveFromPlaylist = async (trackId: number) => {
     if (!selectedPlaylist) return;
     const track = selectedPlaylist.tracks.find((t) => t.id === trackId);
@@ -485,7 +485,19 @@ function App() {
         <div className="main-inner">
           <div className="user-bar">
             <button className="user-add mobile-only" onClick={() => changeTab("add")}>
-              ＋ Adaugă
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Adaugă
             </button>
             <ThemeToggle />
             <button
@@ -574,7 +586,7 @@ function App() {
                   onRemove={handleRemoveFromPlaylist}
                   onArtistClick={setSelectedArtist}
                   onAddToQueue={addToQueue}
-                  emptyText="Playlistul e gol. Adaugă piese cu butonul ＋ din tab-ul Acasă."
+                  emptyText="Playlistul e gol. Adaugă piese din meniul unei piese, de pe pagina Acasă."
                 />
               </PlaylistsView>
             )}
@@ -637,7 +649,7 @@ function App() {
                     onTogglePlaylist={handleTogglePlaylist}
                     emptyText={
                       emptyFiltered ??
-                      "Încă nu ai apreciat nicio piesă. Apasă ♡ pe o piesă ca să o găsești aici."
+                      "Încă nu ai apreciat nicio piesă. Apasă inima de lângă o piesă ca să o găsești aici."
                     }
                   />
                 )}
@@ -647,13 +659,31 @@ function App() {
             {!showArtist && tab === "search" && (
               <>
                 <h1 className="greeting">Caută</h1>
-                <input
-                  placeholder="🔍 Caută o piesă sau un artist..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="spotify-input"
-                  style={{ marginBottom: "14px" }}
-                />
+                <div className="search-field">
+                  <svg
+                    className="search-field-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M20 20l-3.6-3.6" />
+                  </svg>
+                  <input
+                    type="search"
+                    placeholder="Caută o piesă sau un artist"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="spotify-input"
+                    enterKeyHint="search"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                  />
+                </div>
                 {sortBar}
                 {loadingTracks ? (
                   <TrackListSkeleton rows={4} />
