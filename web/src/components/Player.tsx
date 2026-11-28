@@ -91,6 +91,14 @@ const loadVolume = () => {
   }
 };
 
+// Pe iPhone și iPad, sunetul trecut prin Web Audio (analizorul pentru vizualizator) se oprește când
+// blochezi telefonul sau treci în altă aplicație. Acolo piesa se aude direct, fără analizor, iar pentru
+// vizualizator folosim o a doua copie, mută, care „ascultă" doar cât ecranul mare e deschis.
+const IS_IOS =
+  typeof navigator !== "undefined" &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+
 const MEDIA_ACTIONS: MediaSessionAction[] = [
   "play",
   "pause",
@@ -115,6 +123,10 @@ export default function Player({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
+  // Doar pe iPhone: copia mută a piesei, legată la analizor (vezi IS_IOS)
+  const shadowRef = useRef<HTMLAudioElement | null>(null);
+  const trackSrcRef = useRef(streamUrl(track.id));
+  trackSrcRef.current = streamUrl(track.id);
   const barRef = useRef<HTMLDivElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -133,6 +145,7 @@ export default function Player({
 
   // Conectează elementul audio la un analizor (o singură dată), ca să putem măsura basul
   const ensureAudioGraph = () => {
+    if (IS_IOS) return; // vezi IS_IOS: pe iPhone muzica trebuie să meargă și cu ecranul blocat
     const audio = audioRef.current;
     if (!audio) return;
     if (ctxRef.current) {
@@ -157,6 +170,104 @@ export default function Player({
       /* fără analiză audio, muzica merge oricum dacă nu s-a făcut legătura */
     }
   };
+
+  // ---------- Copia mută pentru vizualizator (doar pe iPhone) ----------
+
+  // Creează copia și o leagă la analizor; ce iese din analizor are volumul 0, deci nu se aude
+  const ensureShadow = () => {
+    if (!IS_IOS) return null;
+    if (shadowRef.current) return shadowRef.current;
+    try {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new Ctx();
+      const shadow = new Audio();
+      shadow.crossOrigin = "anonymous";
+      shadow.preload = "auto";
+      const source = ctx.createMediaElementSource(shadow);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.5;
+      const silent = ctx.createGain();
+      silent.gain.value = 0;
+      source.connect(analyser);
+      analyser.connect(silent);
+      silent.connect(ctx.destination);
+      ctxRef.current = ctx;
+      analyserRef.current = analyser;
+      shadowRef.current = shadow;
+      return shadow;
+    } catch {
+      return null; // fără vizualizator pe iPhone; muzica merge oricum
+    }
+  };
+
+  const pauseShadow = () => {
+    const shadow = shadowRef.current;
+    if (shadow && !shadow.paused) shadow.pause();
+  };
+
+  // Ține copia mută pornită și sincronizată doar cât: cântă piesa, ecranul mare e deschis, ești în aplicație
+  const lastSync = useRef(0);
+  const syncShadow = () => {
+    const shadow = shadowRef.current;
+    const main = audioRef.current;
+    if (!shadow || !main) return;
+    const wanted = isWatched() && !main.paused && document.visibilityState === "visible";
+    if (!wanted) {
+      pauseShadow();
+      return;
+    }
+    const now = performance.now();
+    if (now - lastSync.current < 400) return; // verificăm de ~2 ori pe secundă, nu la fiecare cadru
+    lastSync.current = now;
+
+    if (shadow.dataset.src !== trackSrcRef.current) {
+      shadow.dataset.src = trackSrcRef.current;
+      shadow.src = trackSrcRef.current;
+    }
+    if (shadow.readyState >= 1 && Math.abs(shadow.currentTime - main.currentTime) > 0.3) {
+      shadow.currentTime = main.currentTime;
+    }
+    if (shadow.paused) shadow.play().catch(() => {});
+    ctxRef.current?.resume().catch(() => {});
+  };
+
+  // iPhone-ul lasă o sursă audio să pornească singură doar dacă a fost pornită o dată la o atingere.
+  // La prima atingere pe ecran, pornim și oprim copia mută, ca să o putem folosi mai târziu.
+  useEffect(() => {
+    if (!IS_IOS) return;
+    const unlock = () => {
+      const shadow = ensureShadow();
+      if (!shadow) return;
+      ctxRef.current?.resume().catch(() => {});
+      if (!shadow.dataset.src) {
+        shadow.dataset.src = trackSrcRef.current;
+        shadow.src = trackSrcRef.current;
+      }
+      shadow
+        .play()
+        .then(() => {
+          if (!isWatched()) shadow.pause();
+          window.removeEventListener("touchend", unlock);
+        })
+        .catch(() => {});
+    };
+    window.addEventListener("touchend", unlock, { passive: true });
+
+    // Când ieși din aplicație sau blochezi telefonul, copia mută se oprește (piesa se aude în continuare)
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") pauseShadow();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.removeEventListener("touchend", unlock);
+      document.removeEventListener("visibilitychange", onVisibility);
+      pauseShadow();
+    };
+  }, []);
 
   const restart = () => {
     const audio = audioRef.current;
@@ -214,12 +325,11 @@ export default function Player({
     if (!playing) {
       setLevel(0);
       resetBars();
+      pauseShadow();
       return;
     }
-    const analyser = analyserRef.current;
-    if (!analyser) return;
 
-    const data = new Uint8Array(analyser.frequencyBinCount);
+    const data = new Uint8Array(256); // fftSize 512 => 256 intervale de frecvență
     const bars = getBars();
     let baseline = 0; // media lentă a basului
     let envelope = 0; // lovitura, cu creștere rapidă și scădere lină
@@ -233,7 +343,9 @@ export default function Player({
     }
 
     const tick = () => {
-      if (isWatched()) {
+      if (IS_IOS) syncShadow();
+      const analyser = analyserRef.current; // pe iPhone apare abia după prima atingere
+      if (isWatched() && analyser) {
         analyser.getByteFrequencyData(data);
 
         // primele 4 intervale: aproximativ 0-340 Hz (bas)
@@ -257,6 +369,11 @@ export default function Player({
     tick();
     return () => cancelAnimationFrame(raf);
   }, [playing]);
+
+  // La altă piesă, copia mută se resincronizează imediat
+  useEffect(() => {
+    lastSync.current = 0;
+  }, [track.id]);
 
   // Aplică volumul pe elementul audio (și la schimbarea piesei)
   useEffect(() => {
