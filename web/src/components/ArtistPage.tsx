@@ -124,6 +124,7 @@ export default function ArtistPage({
     setEditing(false);
     setPopular([]);
     setCoverLowRes(false);
+    setPhotoRetry(0);
     getArtistProfile(name)
       .then((p) => !cancelled && setProfile(p))
       .catch(() => {});
@@ -136,7 +137,16 @@ export default function ArtistPage({
   const displayName = profile?.name ?? name;
   const h = hue(displayName.toLowerCase());
   const id = profile?.id ?? null;
-  const photo = id !== null && profile?.hasPhoto ? artistImageUrl(id, "photo", profile.version) : null;
+  // Dacă poza nu se încarcă (de ex. serverul tocmai repornește), mai încercăm de câteva ori,
+  // cu o adresă puțin schimbată, ca telefonul să n-o ia din memoria lui.
+  const [photoRetry, setPhotoRetry] = useState(0);
+  const photo =
+    id !== null && profile?.hasPhoto
+      ? artistImageUrl(id, "photo", profile.version) + (photoRetry > 0 ? `&r=${photoRetry}` : "")
+      : null;
+  const retryPhoto = () => {
+    if (photoRetry < 4) window.setTimeout(() => setPhotoRetry((n) => n + 1), 1500 * (photoRetry + 1));
+  };
 
   const fallback = `linear-gradient(135deg, hsl(${h} 55% 38%), hsl(${(h + 50) % 360} 60% 16%))`;
 
@@ -244,6 +254,7 @@ export default function ArtistPage({
               alt=""
               className={`artist-hero-img ${coverLowRes ? "contained" : ""}`}
               style={coverLowRes ? undefined : { objectPosition: `center ${profile?.bannerPosition ?? 50}%` }}
+              onError={retryPhoto}
               onLoad={(e) => {
                 // Poza e mai mică decât coperta? Atunci n-o mai întindem (ar ieși pixelată):
                 // o punem în dreapta la mărimea ei, iar restul se umple cu aceeași poză, încețoșată.
