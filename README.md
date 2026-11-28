@@ -6,7 +6,10 @@ Aplicație web de streaming muzical, inspirată de Spotify, cu conturi de utiliz
 **Demo live:** https://musicapp-rho-ebon.vercel.app
 
 > Serverul rulează pe un plan gratuit și „adoarme" după 15 minute fără vizitatori. Prima deschidere poate dura
-> aproximativ un minut, apoi aplicația merge normal.
+> aproximativ un minut (aplicația arată „Se pornește serverul..." și reîncearcă singură), apoi merge normal.
+
+**Pe telefon:** deschide linkul în Safari (iPhone) sau Chrome (Android) și alege *Add to Home Screen*. Aplicația
+primește iconiță proprie și se deschide pe tot ecranul, fără bara browserului.
 
 ## Funcționalități
 
@@ -21,7 +24,9 @@ Aplicație web de streaming muzical, inspirată de Spotify, cu conturi de utiliz
 - **Playlisturi private:** fiecare utilizator își vede doar playlisturile lui; se pot redenumi; coperta e un mozaic din
   primele 4 coperte
 - **Pagină de artist:** click pe numele unui artist; câmpul „artist" se desparte după `,`, `&`, `x`, `feat`
-- **Ascultate recent** și **căutare** după titlu sau artist
+- **Pagina Acasă:** ascultate recent, apoi rânduri care se derulează în lateral cu playlisturile tale și artiștii
+  tăi (calculați din piese)
+- **Căutare** după titlu sau artist
 - **Sortare și filtre:** după data adăugării, titlu, artist sau durată (în ambele sensuri) și „Doar ale mele";
   alegerea se ține minte
 - **Profil:** numărul de piese (și câte sunt private), playlisturi și like-uri; schimbarea parolei
@@ -32,16 +37,30 @@ Aplicație web de streaming muzical, inspirată de Spotify, cu conturi de utiliz
 - **Bară de progres:** la hover arată timpul din dreptul mouse-ului; se poate trage
 - **Coadă de redare:** „Adaugă în coadă" pe orice piesă; piesele din coadă cântă primele, apoi playerul continuă din
   listă; în panoul din dreapta se pot reordona prin tragere, scoate sau porni imediat
-- **Ecran „Acum cântă" pe tot ecranul:** coperta mare, iar în spate poza piesei, estompată, care plutește
+- **Ecran „Acum cântă" pe tot ecranul:** coperta mare, iar în spate poza piesei, estompată, care plutește; bară de
+  progres care se poate trage, shuffle, repeat, inimioară și **coada de redare** (panou care urcă de jos, cu
+  reordonare)
 - **Vizualizator audio:** cu Web Audio API se măsoară basul și spectrul în timp real; fundalul și coperta pulsează pe
   loviturile piesei, iar sub butoane un rând de puncte urmează sunetul
 - **Taste rapide și Media Session:** tastele media ale tastaturii sau căștilor controlează playerul, iar sistemul de
-  operare afișează piesa care cântă
+  operare afișează piesa care cântă (pe iPhone: pe ecranul de blocare, cu anterioara / pauză / următoarea)
 
 ### Statistici
 
 - Ascultări, minute de muzică, piese și artiști diferiți, activitatea pe zile, top piese și top artiști
 - Pe ultimele 7 zile, 30 de zile sau tot timpul
+
+### Aplicație pe telefon (PWA)
+
+- **Se instalează pe ecranul de pornire** (manifest + iconițe): se deschide pe tot ecranul, ca o aplicație
+- **Ecran fix, ca într-o aplicație nativă:** bara de sus (transparentă, estompată) și meniul de jos stau pe loc, se
+  derulează doar conținutul; fără „elastic" și fără glisare laterală
+- **Muzica merge cu ecranul blocat și din alte aplicații** (vezi mai jos, *Redarea pe iPhone*)
+- **Login cu parola salvată** (iCloud Keychain / Google Password Manager), datorită unui formular cu `autocomplete`
+- **Player compact** cu anterioara / pauză / următoarea; o atingere pe copertă deschide ecranul mare
+- **Iconițe SVG proprii** (`Icons.tsx`), toate pe aceeași grilă și grosime de linie, fără emoji; la pagina curentă
+  iconița din meniu devine plină, ca în iOS
+- Fontul sistemului (SF Pro pe iPhone), câmpuri de 16 px (iPhone nu mai mărește pagina la atingere)
 
 ### Aspect
 
@@ -63,15 +82,33 @@ Aplicație web de streaming muzical, inspirată de Spotify, cu conturi de utiliz
 
 ## Tehnologii
 
-| Parte           | Tehnologii                                                                                      |
-|-----------------|-------------------------------------------------------------------------------------------------|
-| Backend         | Java 21, Spring Boot, Spring Security, Spring Data JPA (Hibernate), JWT (jjwt), Lombok, mp3agic |
-| Stocare fișiere | AWS SDK for Java (S3), compatibil cu Supabase Storage și Cloudflare R2                          |
-| Bază de date    | PostgreSQL (local în Docker, online pe Supabase)                                                |
-| Frontend        | React 19, TypeScript, Vite, Web Audio API, Media Session API                                    |
-| Teste           | JUnit 5, MockMvc, H2 în memorie                                                                 |
-| Deploy          | Docker, Render (backend), Vercel (frontend), Supabase (bază de date + fișiere), GitHub Actions  |
-| Planificat      | Aplicație mobilă Flutter                                                                        |
+| Parte          | Tehnologii                                                                                      |
+|----------------|-------------------------------------------------------------------------------------------------|
+| Backend        | Java 21, Spring Boot, Spring Security, Spring Data JPA (Hibernate), JWT (jjwt), Lombok, mp3agic |
+| Stocare fișiere| AWS SDK for Java (S3), compatibil cu Supabase Storage și Cloudflare R2                          |
+| Bază de date   | PostgreSQL (local în Docker, online pe Supabase)                                                |
+| Frontend       | React 19, TypeScript, Vite, Web Audio API, Media Session API                                    |
+| Teste          | JUnit 5, MockMvc, H2 în memorie                                                                 |
+| Deploy         | Docker, Render (backend), Vercel (frontend), Supabase (bază de date + fișiere), GitHub Actions  |
+| Planificat     | Aplicație mobilă Flutter                                                                        |
+
+## Redarea pe iPhone
+
+Vizualizatorul audio citește sunetul cu Web Audio API (`AnalyserNode`). Pe iOS, dacă piesa trece prin Web Audio,
+sistemul oprește sunetul când blochezi telefonul sau treci în altă aplicație.
+
+Soluția din `Player.tsx`:
+
+- pe iPhone și iPad, piesa se aude **direct** din elementul `<audio>`, fără Web Audio, deci merge și cu ecranul blocat
+- pentru vizualizator există o **a doua copie a piesei, mută** (volum 0 printr-un `GainNode`), legată la analizor;
+  pornește doar cât ecranul mare e deschis și aplicația e în prim-plan, sincronizată cu piesa principală, și se
+  oprește la `visibilitychange`
+- iOS permite pornirea automată a unei surse audio doar după ce a fost pornită o dată la o atingere, așa că copia
+  mută se „deblochează" la prima atingere pe ecran
+- pe ecranul de blocare, iOS arată fie „±10 secunde", fie anterioara / următoarea; pe iPhone nu oferim
+  `seekbackward` / `seekforward` în Media Session, ca să apară anterioara / următoarea
+
+Pe calculator, piesa trece direct prin analizor, ca înainte.
 
 ## Arhitectura online
 
@@ -117,15 +154,17 @@ backend/                      API-ul Spring Boot
   uploads/                    fișierele încărcate, doar când rulezi local (nu ajunge pe GitHub)
 web/                          aplicația React
   .env.example                adresa backendului (VITE_API_URL)
+  index.html                  meta pentru aplicația de pe ecranul de pornire (iPhone / Android)
+  public/                     manifest.webmanifest, iconițele aplicației (192, 512, apple-touch-icon), favicon
   src/api.ts                  toate cererile către backend (adaugă tokenul automat; upload cu progres)
   src/artists.ts              despărțirea artiștilor dintr-un text
   src/colors.ts               culoarea dominantă a copertei
   src/audioLevel.ts           nivelul basului și spectrul, de la player către ecranul mare
   src/theme.ts, theme.css     tema luminoasă / întunecată
-  src/layout.css, mobile.css  aranjarea pe calculator și pe telefon
+  src/layout.css, mobile.css  aranjarea pe calculator și pe telefon (ecran fix, bara de sus, aspectul de pe telefon)
   src/components/             Sidebar, MobileNav, TrackList, SortBar, Player, NowPlaying, FullPlayer, StatsPage,
-                              AddTrackForm, PlaylistsView, PlaylistMosaic, ArtistPage, ProfilePage,
-                              VisibilityToggle, RecentRow, ThemeToggle, ...
+                              AddTrackForm, PlaylistsView, PlaylistMosaic, ArtistPage, ProfilePage, AuthPage,
+                              HomeShelves, VisibilityToggle, RecentRow, ThemeToggle, Icons (iconițele SVG), ...
 docker-compose.yml            baza de date PostgreSQL pentru dezvoltare locală
 ```
 
@@ -202,17 +241,17 @@ Datele se păstrează într-un volum Docker (`pgdata`), deci rămân după `dock
 Toate setările se citesc din variabile de mediu. Fără ele se folosesc valorile pentru laptop (Postgres din Docker,
 folderul `uploads`).
 
-| Variabilă                                                                 | Obligatorie  | Ce este                                                                        |
-|---------------------------------------------------------------------------|--------------|--------------------------------------------------------------------------------|
-| `DB_PASSWORD`                                                             | da           | parola bazei de date (local: `music123`)                                       |
-| `JWT_SECRET`                                                              | da           | șir aleatoriu de minim 32 de caractere; dacă îl schimbi, toți sunt delogați    |
-| `DB_URL`                                                                  | nu           | implicit `jdbc:postgresql://localhost:5432/musicapp`                           |
-| `DB_USER`                                                                 | nu           | implicit `music`                                                               |
-| `DB_POOL_SIZE`                                                            | nu           | conexiuni maxime la baza de date, implicit `5`                                 |
-| `CORS_ORIGINS`                                                            | nu           | adresele frontendului, separate prin virgulă; implicit `http://localhost:5173` |
-| `STORAGE_TYPE`                                                            | nu           | `local` (implicit, folderul `uploads`) sau `s3`                                |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | doar la `s3` | datele bucketului S3                                                           |
-| `PORT`                                                                    | nu           | portul serverului, implicit `8080` (Render îl setează singur)                  |
+| Variabilă         | Obligatorie | Ce este                                                                  |
+|-------------------|-------------|--------------------------------------------------------------------------|
+| `DB_PASSWORD`     | da          | parola bazei de date (local: `music123`)                                 |
+| `JWT_SECRET`      | da          | șir aleatoriu de minim 32 de caractere; dacă îl schimbi, toți sunt delogați |
+| `DB_URL`          | nu          | implicit `jdbc:postgresql://localhost:5432/musicapp`                     |
+| `DB_USER`         | nu          | implicit `music`                                                         |
+| `DB_POOL_SIZE`    | nu          | conexiuni maxime la baza de date, implicit `5`                           |
+| `CORS_ORIGINS`    | nu          | adresele frontendului, separate prin virgulă; implicit `http://localhost:5173` |
+| `STORAGE_TYPE`    | nu          | `local` (implicit, folderul `uploads`) sau `s3`                          |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | doar la `s3` | datele bucketului S3 |
+| `PORT`            | nu          | portul serverului, implicit `8080` (Render îl setează singur)            |
 
 Generare cheie (Windows, în cmd):
 
@@ -252,11 +291,11 @@ Pentru a vedea varianta de telefon pe calculator: în Chrome, F12, apoi Ctrl+Shi
 
 ## Deploy
 
-| Unde     | Ce                                              | Setări                                                                                              |
-|----------|-------------------------------------------------|-----------------------------------------------------------------------------------------------------|
-| Supabase | baza de date + bucket `musicapp-files` (privat) | conexiune prin **Session pooler**; S3 activat din Storage → S3                                      |
-| Render   | backend, *Web Service* gratuit, Docker          | Root Directory `backend`; variabilele din tabelul de mai sus                                        |
-| Vercel   | frontend, plan Hobby                            | Root Directory `web`, preset Vite; `VITE_API_URL=https://<backend>.onrender.com/api` (tip *Config*) |
+| Unde     | Ce                                  | Setări                                                                      |
+|----------|-------------------------------------|-----------------------------------------------------------------------------|
+| Supabase | baza de date + bucket `musicapp-files` (privat) | conexiune prin **Session pooler**; S3 activat din Storage → S3 |
+| Render   | backend, *Web Service* gratuit, Docker | Root Directory `backend`; variabilele din tabelul de mai sus           |
+| Vercel   | frontend, plan Hobby                | Root Directory `web`, preset Vite; `VITE_API_URL=https://<backend>.onrender.com/api` (tip *Config*) |
 
 După orice modificare de variabile:
 
@@ -279,46 +318,50 @@ A doua comandă descarcă doar fișierele noi față de data trecută.
 
 ## Probleme frecvente
 
-| Problemă                                                                                 | Cauză și soluție                                                                                                                          |
-|------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
-| `docker compose` dă eroare că nu se poate conecta la Docker                              | Docker Desktop nu e pornit. Deschide-l și așteaptă „Engine running".                                                                      |
-| `Port 8080 was already in use`                                                           | Rulează deja o altă instanță a backendului (din IntelliJ sau un container Docker). Oprește-le și pornește una singură.                    |
-| Aplicația e deschisă, dar lista de piese e goală sau apare „Nu mă pot conecta la server" | Backendul încă pornește sau nu rulează. Așteaptă `Started MusicappApplication`, apoi apasă Ctrl+Shift+R.                                  |
-| `Could not resolve placeholder 'JWT_SECRET'` (sau `DB_PASSWORD`)                         | Variabilele de mediu lipsesc din configurația de rulare. Linia trebuie scrisă fără spații: `DB_PASSWORD=...;JWT_SECRET=...`               |
-| Testele pică toate cu `Could not resolve placeholder 'app.cors.allowed-origins'`         | Lipsește setarea din `src/test/resources/application.properties`.                                                                         |
-| `password authentication failed for user "music"`                                        | `DB_PASSWORD` nu coincide cu parola din `docker-compose.yml`.                                                                             |
-| Pozele de copertă dau 404 și melodiile nu pornesc (local)                                | Backendul nu găsește folderul `uploads`. Trebuie să fie în `backend/uploads/`, iar *Working directory* trebuie să fie folderul `backend`. |
-| Piesele vechi nu au copertă după trecerea pe `s3`                                        | Fișierele lor sunt încă doar în `uploads/`. Trebuie urcate în bucket cu aceleași nume (MP3-urile în rădăcină, pozele în `covers/`).       |
-| Pe Vercel, build-ul dă `Module not found` pentru un fișier care există                   | Pe Windows numele de fișiere nu țin cont de litere mari/mici, pe Linux da. Repară cu `git mv -f vechi.css Nou.css`.                       |
-| Site-ul online răspunde 401 la login, fără erori în logurile Render                      | Verifică în F12 → Network → *Request URL*. Dacă adresa e greșită, corectează `VITE_API_URL` pe Vercel și fă **Redeploy**.                 |
-| Site-ul online dă eroare de CORS                                                         | Adresa exactă de pe Vercel (fără `/` la final) lipsește din `CORS_ORIGINS` pe Render.                                                     |
-| Containerul Docker se conectează la `localhost:5432` deși ai dat `DB_URL`                | `application.properties` din imagine e vechi. Verifică fișierul și refă imaginea cu `docker build`.                                       |
-| Prima deschidere a site-ului durează aproape un minut                                    | Planul gratuit Render oprește serverul după 15 minute fără vizitatori. E normal.                                                          |
-| Ești delogat după ce ai schimbat `JWT_SECRET`                                            | E normal: tokenurile vechi nu mai sunt valide.                                                                                            |
-| `npm.ps1 cannot be loaded` (PowerShell)                                                  | Rulează `npm.cmd run dev` sau `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`.                                                      |
-| IntelliJ deschide un fișier `.class` decompilat                                          | Ai deschis un fișier din `target/`. Deschide sursa din `src/main/java` (Ctrl+Shift+N).                                                    |
+| Problemă | Cauză și soluție |
+|----------|------------------|
+| `docker compose` dă eroare că nu se poate conecta la Docker | Docker Desktop nu e pornit. Deschide-l și așteaptă „Engine running". |
+| `Port 8080 was already in use` | Rulează deja o altă instanță a backendului (din IntelliJ sau un container Docker). Oprește-le și pornește una singură. |
+| Aplicația e deschisă, dar lista de piese e goală sau apare „Nu mă pot conecta la server" | Backendul încă pornește sau nu rulează. Așteaptă `Started MusicappApplication`, apoi apasă Ctrl+Shift+R. |
+| `Could not resolve placeholder 'JWT_SECRET'` (sau `DB_PASSWORD`) | Variabilele de mediu lipsesc din configurația de rulare. Linia trebuie scrisă fără spații: `DB_PASSWORD=...;JWT_SECRET=...` |
+| Testele pică toate cu `Could not resolve placeholder 'app.cors.allowed-origins'` | Lipsește setarea din `src/test/resources/application.properties`. |
+| `password authentication failed for user "music"` | `DB_PASSWORD` nu coincide cu parola din `docker-compose.yml`. |
+| Pozele de copertă dau 404 și melodiile nu pornesc (local) | Backendul nu găsește folderul `uploads`. Trebuie să fie în `backend/uploads/`, iar *Working directory* trebuie să fie folderul `backend`. |
+| Piesele vechi nu au copertă după trecerea pe `s3` | Fișierele lor sunt încă doar în `uploads/`. Trebuie urcate în bucket cu aceleași nume (MP3-urile în rădăcină, pozele în `covers/`). |
+| Pe Vercel, build-ul dă `Module not found` pentru un fișier care există | Pe Windows numele de fișiere nu țin cont de litere mari/mici, pe Linux da. Repară cu `git mv -f vechi.css Nou.css`. |
+| Site-ul online răspunde 401 la login, fără erori în logurile Render | Verifică în F12 → Network → *Request URL*. Dacă adresa e greșită, corectează `VITE_API_URL` pe Vercel și fă **Redeploy**. |
+| Site-ul online dă eroare de CORS | Adresa exactă de pe Vercel (fără `/` la final) lipsește din `CORS_ORIGINS` pe Render. |
+| Containerul Docker se conectează la `localhost:5432` deși ai dat `DB_URL` | `application.properties` din imagine e vechi. Verifică fișierul și refă imaginea cu `docker build`. |
+| Prima deschidere a site-ului durează aproape un minut | Planul gratuit Render oprește serverul după 15 minute fără vizitatori. E normal; aplicația arată „Se pornește serverul..." și reîncearcă singură. |
+| Pe iPhone, pagina alunecă în lateral sau meniul de jos coboară la derulare | Ceva e mai lat decât ecranul sau se derulează pagina întreagă. În `mobile.css`, `html`/`body` au `overflow: hidden` și se derulează doar `.main-view`. |
+| Pe iPhone, muzica tace când blochezi ecranul | Piesa trece prin Web Audio. Pe iOS trebuie redată direct (vezi *Redarea pe iPhone*). |
+| Pe ecranul de blocare apar „±10 secunde" în loc de anterioara / următoarea | Media Session oferă `seekbackward` / `seekforward`; pe iPhone nu le oferim. |
+| Iconița sau numele de pe ecranul de pornire nu se schimbă | iPhone-ul ține minte varianta veche: șterge iconița și adaug-o din nou (*Add to Home Screen*). |
+| Ești delogat după ce ai schimbat `JWT_SECRET` | E normal: tokenurile vechi nu mai sunt valide. |
+| `npm.ps1 cannot be loaded` (PowerShell) | Rulează `npm.cmd run dev` sau `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`. |
+| IntelliJ deschide un fișier `.class` decompilat | Ai deschis un fișier din `target/`. Deschide sursa din `src/main/java` (Ctrl+Shift+N). |
 
 ## API (pe scurt)
 
-| Metodă        | Adresă                                     | Ce face                                                      |
-|---------------|--------------------------------------------|--------------------------------------------------------------|
-| POST          | `/api/auth/register`, `/api/auth/login`    | cont nou / autentificare (publice)                           |
-| GET           | `/api/account`                             | datele contului: piese, piese private, playlisturi, like-uri |
-| PUT           | `/api/account/password`                    | schimbă parola (cere parola actuală)                         |
-| GET           | `/api/tracks`                              | piesele pe care le poți vedea, cu `liked`                    |
-| POST          | `/api/tracks`                              | creează o piesă (devii proprietar)                           |
-| PUT / DELETE  | `/api/tracks/{id}`                         | editare / ștergere (doar proprietarul)                       |
-| PUT           | `/api/tracks/{id}/visibility?public=false` | publică / privată (doar proprietarul)                        |
-| POST          | `/api/tracks/analyze`                      | citește etichetele unui MP3 înainte de încărcare             |
-| POST          | `/api/tracks/{id}/upload`, `/cover`        | încarcă fișierul audio / coperta (doar proprietarul)         |
-| GET           | `/api/tracks/{id}/stream`, `/cover`        | redare și copertă (local direct, online link semnat)         |
-| PUT           | `/api/tracks/{id}/like?liked=true`         | apreciază / elimină like-ul                                  |
-| GET / POST    | `/api/playlists`                           | playlisturile tale / creare                                  |
-| PUT / DELETE  | `/api/playlists/{id}`                      | redenumește / șterge un playlist                             |
-| POST / DELETE | `/api/playlists/{id}/tracks/{trackId}`     | adaugă / scoate o piesă                                      |
-| POST          | `/api/history/{trackId}`                   | salvează o ascultare                                         |
-| GET           | `/api/history/recent`                      | ultimele piese ascultate, fără dubluri                       |
-| GET           | `/api/stats?days=30`                       | statisticile tale (7, 30 sau 0 = tot timpul)                 |
+| Metodă        | Adresă                                   | Ce face                                                      |
+|---------------|------------------------------------------|--------------------------------------------------------------|
+| POST          | `/api/auth/register`, `/api/auth/login`  | cont nou / autentificare (publice)                           |
+| GET           | `/api/account`                           | datele contului: piese, piese private, playlisturi, like-uri |
+| PUT           | `/api/account/password`                  | schimbă parola (cere parola actuală)                         |
+| GET           | `/api/tracks`                            | piesele pe care le poți vedea, cu `liked`                    |
+| POST          | `/api/tracks`                            | creează o piesă (devii proprietar)                           |
+| PUT / DELETE  | `/api/tracks/{id}`                       | editare / ștergere (doar proprietarul)                       |
+| PUT           | `/api/tracks/{id}/visibility?public=false` | publică / privată (doar proprietarul)                      |
+| POST          | `/api/tracks/analyze`                    | citește etichetele unui MP3 înainte de încărcare             |
+| POST          | `/api/tracks/{id}/upload`, `/cover`      | încarcă fișierul audio / coperta (doar proprietarul)         |
+| GET           | `/api/tracks/{id}/stream`, `/cover`      | redare și copertă (local direct, online link semnat)         |
+| PUT           | `/api/tracks/{id}/like?liked=true`       | apreciază / elimină like-ul                                  |
+| GET / POST    | `/api/playlists`                         | playlisturile tale / creare                                  |
+| PUT / DELETE  | `/api/playlists/{id}`                    | redenumește / șterge un playlist                             |
+| POST / DELETE | `/api/playlists/{id}/tracks/{trackId}`   | adaugă / scoate o piesă                                      |
+| POST          | `/api/history/{trackId}`                 | salvează o ascultare                                         |
+| GET           | `/api/history/recent`                    | ultimele piese ascultate, fără dubluri                       |
+| GET           | `/api/stats?days=30`                     | statisticile tale (7, 30 sau 0 = tot timpul)                 |
 
 ## Teste
 
@@ -343,11 +386,12 @@ mvnw test
 - `ddl-auto=update` e potrivit pentru un proiect mic; pentru producție ar trebui migrări controlate (Flyway/Liquibase)
 - Tokenul JWT e păstrat în `localStorage`; după schimbarea parolei, tokenurile vechi rămân valabile până expiră
 - Minutele din statistici sunt estimate din durata pieselor pornite, nu din cât s-a ascultat efectiv
-- Coada de redare nu se vede încă pe telefon (doar pe calculator, în panoul din dreapta)
+- Pe iPhone, vizualizatorul descarcă piesa a doua oară (copia mută) cât timp ecranul mare e deschis
 - Nu există încă limitare a numărului de cereri (rate limiting) și nici recuperare de parolă
 - Încarcă doar muzică pe care ai dreptul să o distribui: piesele publice pot fi ascultate de oricine are cont
 
 ## De făcut
 
-- Coada de redare pe telefon
 - Aplicație mobilă Flutter (pe același backend)
+- Pulsare pe bas calculată pe server (o „hartă" a ritmului salvată la încărcare), ca vizualizatorul de pe iPhone să
+  nu mai aibă nevoie de copia mută

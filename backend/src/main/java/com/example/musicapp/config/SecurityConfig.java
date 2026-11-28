@@ -66,6 +66,8 @@ public class SecurityConfig {
                         // <audio> și <img> nu pot trimite header-ul Authorization.
                         // Aici sunt lăsate să treacă, iar controllerul verifică cine are voie (canSee).
                         .requestMatchers(HttpMethod.GET, "/api/tracks/*/stream", "/api/tracks/*/cover").permitAll()
+                        // Pozele artiștilor sunt publice (ca pe orice pagină de artist)
+                        .requestMatchers(HttpMethod.GET, "/api/artists/*/photo", "/api/artists/*/banner").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
