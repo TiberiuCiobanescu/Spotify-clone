@@ -1334,3 +1334,9 @@
         transform: translateY(100%);
     }
 }
+
+/* Pe pagina artistului, pagina nu mai „sare” când tragi de ea dincolo de capăt (pe iPhone),
+   ca să nu se vadă fundalul din spatele copertei */
+.shell:has(.artist-page) .main-view {
+    overscroll-behavior-y: none;
+}
