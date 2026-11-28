@@ -1,5 +1,6 @@
 import "./SortBar.css";
 import type { Track } from "../types";
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "./Icons";
 
 export type SortKey = "added" | "title" | "artist" | "duration";
 export type SortDir = "asc" | "desc";
@@ -17,7 +18,7 @@ const LABELS: Record<SortKey, string> = {
 // Ordinea în care se deschide fiecare criteriu la primul click
 const FIRST_DIR: Record<SortKey, SortDir> = {
   added: "desc", // cele mai noi primele
-  title: "asc", // A → Z
+  title: "asc", // de la A la Z
   artist: "asc",
   duration: "desc", // cele mai lungi primele
 };
@@ -85,7 +86,7 @@ export default function SortBar({ sortKey, sortDir, onSort, mineOnly, onMineOnly
   const dirTitle = (key: SortKey) => {
     if (key === "added") return sortDir === "desc" ? "Cele mai noi primele" : "Cele mai vechi primele";
     if (key === "duration") return sortDir === "desc" ? "Cele mai lungi primele" : "Cele mai scurte primele";
-    return sortDir === "asc" ? "A → Z" : "Z → A";
+    return sortDir === "asc" ? "De la A la Z" : "De la Z la A";
   };
 
   return (
@@ -97,12 +98,17 @@ export default function SortBar({ sortKey, sortDir, onSort, mineOnly, onMineOnly
             <button
               key={key}
               className={`sort-chip ${active ? "active" : ""}`}
+              style={{ display: "inline-flex", alignItems: "center" }}
               onClick={() => choose(key)}
               aria-pressed={active}
               title={active ? `${dirTitle(key)} · apasă din nou ca să inversezi` : `Sortează după ${LABELS[key].toLowerCase()}`}
             >
               {LABELS[key]}
-              {active && <span className="sort-arrow">{sortDir === "asc" ? "↑" : "↓"}</span>}
+              {active && (
+                <span className="sort-arrow" style={{ display: "inline-flex", marginLeft: 4 }}>
+                  {sortDir === "asc" ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />}
+                </span>
+              )}
             </button>
           );
         })}
@@ -114,8 +120,10 @@ export default function SortBar({ sortKey, sortDir, onSort, mineOnly, onMineOnly
           onClick={() => onMineOnly(!mineOnly)}
           aria-pressed={mineOnly}
           title="Arată doar piesele încărcate de tine"
+          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
         >
-          {mineOnly ? "✓ " : ""}Doar ale mele
+          {mineOnly && <CheckIcon size={14} />}
+          Doar ale mele
         </button>
         <span className="sort-count">
           {count} {count === 1 ? "piesă" : "piese"}

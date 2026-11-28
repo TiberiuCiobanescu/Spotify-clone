@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import "./AddTrackForm.css";
 import { addTrackWithProgress, analyzeMp3 } from "../api";
+import { CheckIcon, CloseIcon, ImageIcon, UploadIcon } from "./Icons";
 
 type Props = { onAdded: () => void };
 
@@ -127,7 +128,7 @@ export default function AddTrackForm({ onAdded }: Props) {
       setMessage(
         pending.length === 1 ? "Piesa a fost adăugată." : `Toate cele ${pending.length} piese au fost adăugate.`
       );
-      setTimeout(onAdded, 900); // lăsăm o clipă să se vadă ✓, apoi mergem la Acasă
+      setTimeout(onAdded, 900); // lăsăm o clipă să se vadă bifa, apoi mergem la Acasă
     } else {
       setMessage(`${failed} ${failed === 1 ? "piesă nu s-a" : "piese nu s-au"} încărcat. Poți încerca din nou.`);
     }
@@ -176,7 +177,9 @@ export default function AddTrackForm({ onAdded }: Props) {
           if (!busy && e.dataTransfer.files.length > 0) addFiles(e.dataTransfer.files);
         }}
       >
-        <div className="dropzone-icon">♫</div>
+        <div className="dropzone-icon">
+          <UploadIcon size={36} />
+        </div>
         <div className="dropzone-title">{dragOver ? "Dă drumul aici" : "Trage fișierele MP3 aici"}</div>
         <div className="dropzone-sub">sau apasă ca să le alegi · poți alege mai multe odată</div>
         <input
@@ -210,7 +213,7 @@ export default function AddTrackForm({ onAdded }: Props) {
                   </div>
                   {it.status === "done" ? (
                     <span className="upload-done" aria-label="Încărcată">
-                      ✓
+                      <CheckIcon size={18} />
                     </span>
                   ) : (
                     it.status !== "uploading" && (
@@ -219,8 +222,9 @@ export default function AddTrackForm({ onAdded }: Props) {
                         onClick={() => remove(it.key)}
                         disabled={busy}
                         title="Scoate din listă"
+                        aria-label="Scoate din listă"
                       >
-                        ✕
+                        <CloseIcon size={16} />
                       </button>
                     )
                   )}
@@ -244,7 +248,10 @@ export default function AddTrackForm({ onAdded }: Props) {
                       onChange={(e) => update(it.key, { artist: e.target.value })}
                       disabled={busy}
                     />
-                    <label className={`upload-cover-btn ${busy ? "disabled" : ""}`}>
+                    <label
+                      className={`upload-cover-btn ${busy ? "disabled" : ""}`}
+                      style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
+                    >
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
@@ -252,11 +259,14 @@ export default function AddTrackForm({ onAdded }: Props) {
                         disabled={busy}
                         onChange={(e) => update(it.key, { cover: e.target.files?.[0] ?? null })}
                       />
-                      {it.cover
-                        ? `🖼 ${it.cover.name}`
-                        : it.hasEmbeddedCover
-                          ? "🖼 Schimbă coperta (opțional)"
-                          : "🖼 Adaugă copertă (opțional)"}
+                      <ImageIcon size={16} />
+                      <span>
+                        {it.cover
+                          ? it.cover.name
+                          : it.hasEmbeddedCover
+                            ? "Schimbă coperta (opțional)"
+                            : "Adaugă copertă (opțional)"}
+                      </span>
                     </label>
                   </div>
                 )}

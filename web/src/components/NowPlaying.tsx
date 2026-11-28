@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Track } from "../types";
 import Cover from "./Cover";
+import { CloseIcon, GripIcon, MusicIcon } from "./Icons";
 import "./Queue.css";
 
 type Props = {
@@ -43,7 +44,9 @@ export default function NowPlaying({
     return (
       <aside className="now-playing">
         <div className="np-empty">
-          <div className="np-empty-icon">♫</div>
+          <div className="np-empty-icon">
+            <MusicIcon size={40} />
+          </div>
           <p>Alege o piesă și o vei vedea aici.</p>
         </div>
       </aside>
@@ -105,7 +108,7 @@ export default function NowPlaying({
                 onDragEnd={endDrag}
               >
                 <span className="np-queue-handle" title="Trage ca să schimbi ordinea">
-                  ⠿
+                  <GripIcon size={16} />
                 </span>
                 <button className="np-queue-main" onClick={() => onPlayFromQueue(i)} title={`Redă acum „${t.title}"`}>
                   <Cover track={t} />
@@ -114,8 +117,13 @@ export default function NowPlaying({
                     <div className="np-up-artist">{t.artist ?? "Artist Necunoscut"}</div>
                   </div>
                 </button>
-                <button className="np-queue-remove" onClick={() => onRemoveFromQueue(i)} title="Scoate din coadă">
-                  ✕
+                <button
+                  className="np-queue-remove"
+                  onClick={() => onRemoveFromQueue(i)}
+                  title="Scoate din coadă"
+                  aria-label="Scoate din coadă"
+                >
+                  <CloseIcon size={15} />
                 </button>
               </div>
             ))}
