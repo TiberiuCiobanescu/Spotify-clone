@@ -55,6 +55,8 @@ import Notifications from "./components/Notifications";
 import { toast, confirmDialog } from "./notify";
 import "./mobile.css";
 import "./theme.css";
+import "./polish.css";
+import "./scrollState";
 import "./theme";
 
 const greeting = () => {
