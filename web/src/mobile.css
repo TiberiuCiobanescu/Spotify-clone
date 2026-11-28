@@ -344,9 +344,29 @@
         padding: 0;
     }
 
-    /* shuffle, anterioara, următoarea și repeat sunt în ecranul mare */
-    .shell .player-buttons>.control-btn {
+    /* pe telefon rămân anterioara, pauză, următoarea; shuffle (primul) și repeat (ultimul) sunt în ecranul mare */
+    .shell .player-buttons>.control-btn:first-child,
+    .shell .player-buttons>.control-btn:last-child {
         display: none;
+    }
+
+    .shell .player-buttons>.control-btn {
+        width: 40px;
+        height: 44px;
+        padding: 0;
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        color: #fff;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .shell .player-buttons>.control-btn:active,
+    .shell .play-pause-btn:active {
+        opacity: 0.6;
     }
 
     .shell .play-pause-btn,
