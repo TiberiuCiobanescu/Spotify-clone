@@ -505,7 +505,10 @@ function App() {
               onClick={() => changeTab("profile")}
               title="Profilul tău"
             >
-              {user}
+              <span className="user-avatar" aria-hidden="true">
+                {user.charAt(0).toUpperCase()}
+              </span>
+              <span className="user-name-text">{user}</span>
             </button>
             <button className="user-logout" onClick={handleLogout}>
               Ieși din cont
