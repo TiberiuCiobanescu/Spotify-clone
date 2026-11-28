@@ -4,6 +4,16 @@ import type { Playlist, Track } from "../types";
 import Cover from "./Cover";
 import { splitArtists } from "../artists";
 import { PrivateBadge } from "./VisibilityToggle";
+import {
+  CheckIcon,
+  CloseIcon,
+  EditIcon,
+  EqualizerIcon,
+  MoreIcon,
+  PlusIcon,
+  QueueIcon,
+  TrashIcon,
+} from "./Icons";
 
 type Props = {
   tracks: Track[];
@@ -60,8 +70,8 @@ export default function TrackList({
   onToggleLike,
   emptyText = "Nu am găsit nicio piesă.",
 }: Props) {
-  const [openMenu, setOpenMenu] = useState<number | null>(null); // meniul „＋" de pe calculator
-  const [sheetId, setSheetId] = useState<number | null>(null); // panoul „⋯" de pe telefon
+  const [openMenu, setOpenMenu] = useState<number | null>(null); // meniul cu plus de pe calculator
+  const [sheetId, setSheetId] = useState<number | null>(null); // panoul cu trei puncte de pe telefon
 
   // Meniul se închide la click în afara lui sau la Esc
   useEffect(() => {
@@ -141,7 +151,9 @@ export default function TrackList({
               style={{ opacity: t.filePath ? 1 : 0.5, cursor: t.filePath ? "pointer" : "not-allowed" }}
             >
               <div className="spotify-track-info">
-                <span className="spotify-track-index">{isSelected && isPlaying ? "▶" : index + 1}</span>
+                <span className="spotify-track-index">
+                  {isSelected && isPlaying ? <EqualizerIcon size={16} title="Cântă acum" /> : index + 1}
+                </span>
                 <Cover track={t} />
                 <div className="spotify-track-text">
                   <div className="spotify-track-name">
@@ -156,20 +168,13 @@ export default function TrackList({
                 <span className="track-duration">{formatDuration(t.durationSeconds)}</span>
 
                 {onEdit && mine && (
-                  <button className="track-menu-btn" title="Editează piesa" onClick={() => onEdit(t)}>
-                    <svg
-                      width="17"
-                      height="17"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M12 20h9" />
-                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-                    </svg>
+                  <button
+                    className="track-menu-btn"
+                    title="Editează piesa"
+                    aria-label="Editează piesa"
+                    onClick={() => onEdit(t)}
+                  >
+                    <EditIcon size={17} />
                   </button>
                 )}
 
@@ -188,9 +193,10 @@ export default function TrackList({
                     <button
                       className="track-menu-btn"
                       title={hasPlaylistMenu ? "Adaugă în coadă sau în playlist" : "Adaugă în coadă"}
+                      aria-label="Adaugă"
                       onClick={() => setOpenMenu(openMenu === t.id ? null : t.id)}
                     >
-                      ＋
+                      <PlusIcon size={18} />
                     </button>
                     {openMenu === t.id && (
                       <div className="track-menu">
@@ -202,7 +208,9 @@ export default function TrackList({
                               setOpenMenu(null);
                             }}
                           >
-                            <span className="check">≡</span>
+                            <span className="check">
+                              <QueueIcon size={16} />
+                            </span>
                             Adaugă în coadă
                           </button>
                         )}
@@ -221,7 +229,7 @@ export default function TrackList({
                                   className="track-menu-item"
                                   onClick={() => onTogglePlaylist!(t.id, p)}
                                 >
-                                  <span className="check">{inList ? "✓" : ""}</span>
+                                  <span className="check">{inList && <CheckIcon size={16} />}</span>
                                   {p.name}
                                 </button>
                               );
@@ -237,9 +245,10 @@ export default function TrackList({
                   <button
                     onClick={() => onRemove(t.id)}
                     title="Scoate din playlist"
+                    aria-label="Scoate din playlist"
                     className="spotify-delete-btn"
                   >
-                    ✕
+                    <CloseIcon size={17} />
                   </button>
                 )}
 
@@ -247,9 +256,10 @@ export default function TrackList({
                   <button
                     onClick={() => onDelete(t.id)}
                     title="Șterge piesa"
+                    aria-label="Șterge piesa"
                     className="spotify-delete-btn"
                   >
-                    🗑
+                    <TrashIcon size={17} />
                   </button>
                 )}
 
@@ -261,7 +271,7 @@ export default function TrackList({
                     aria-label={`Mai multe opțiuni pentru ${t.title}`}
                     onClick={() => setSheetId(t.id)}
                   >
-                    ⋯
+                    <MoreIcon size={20} />
                   </button>
                 )}
               </div>
@@ -299,7 +309,9 @@ export default function TrackList({
                   onAddToQueue!(sheetTrack);
                 }}
               >
-                <span className="track-sheet-icon">≡</span>
+                <span className="track-sheet-icon">
+                  <QueueIcon size={20} />
+                </span>
                 Adaugă în coadă
               </button>
             )}
@@ -312,7 +324,9 @@ export default function TrackList({
                   onEdit(sheetTrack);
                 }}
               >
-                <span className="track-sheet-icon">✎</span>
+                <span className="track-sheet-icon">
+                  <EditIcon size={20} />
+                </span>
                 Editează piesa
               </button>
             )}
@@ -331,7 +345,9 @@ export default function TrackList({
                       className="track-sheet-item"
                       onClick={() => onTogglePlaylist!(sheetTrack.id, p)}
                     >
-                      <span className="track-sheet-icon check">{inList ? "✓" : "＋"}</span>
+                      <span className="track-sheet-icon check">
+                        {inList ? <CheckIcon size={20} /> : <PlusIcon size={20} />}
+                      </span>
                       {p.name}
                     </button>
                   );
@@ -347,7 +363,9 @@ export default function TrackList({
                   onRemove(sheetTrack.id);
                 }}
               >
-                <span className="track-sheet-icon">✕</span>
+                <span className="track-sheet-icon">
+                  <CloseIcon size={20} />
+                </span>
                 Scoate din playlist
               </button>
             )}
@@ -360,7 +378,9 @@ export default function TrackList({
                   onDelete(sheetTrack.id);
                 }}
               >
-                <span className="track-sheet-icon">🗑</span>
+                <span className="track-sheet-icon">
+                  <TrashIcon size={20} />
+                </span>
                 Șterge piesa
               </button>
             )}

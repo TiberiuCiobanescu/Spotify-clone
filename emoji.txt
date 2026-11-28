@@ -1,0 +1,51 @@
+﻿web\src\components\AddTrackForm.tsx:130: setTimeout(onAdded, 900); // lăsăm o clipă să se vadă ✓, apoi mergem la Acasă
+web\src\components\AddTrackForm.tsx:179: <div className="dropzone-icon">♫</div>
+web\src\components\AddTrackForm.tsx:213: ✓
+web\src\components\AddTrackForm.tsx:223: ✕
+web\src\components\AddTrackForm.tsx:256: ? `🖼 ${it.cover.name}`
+web\src\components\AddTrackForm.tsx:258: ? "🖼 Schimbă coperta (opțional)"
+web\src\components\AddTrackForm.tsx:259: : "🖼 Adaugă copertă (opțional)"}
+web\src\components\ArtistPage.tsx:17: ← Înapoi
+web\src\components\ArtistPage.tsx:33: ▶
+web\src\components\Cover.tsx:37: {track.title.trim().charAt(0).toUpperCase() || "♫"}
+web\src\components\FullPlayer.tsx:85: ✕
+web\src\components\FullPlayer.tsx:113: ⏮
+web\src\components\FullPlayer.tsx:121: {isPlaying ? "⏸" : "▶"}
+web\src\components\FullPlayer.tsx:124: ⏭
+web\src\components\Notifications.tsx:50: {t.type === "error" ? "!" : t.type === "success" ? "✓" : "i"}
+web\src\components\NowPlaying.tsx:46: <div className="np-empty-icon">♫</div>
+web\src\components\NowPlaying.tsx:108: ⠿
+web\src\components\NowPlaying.tsx:118: ✕
+web\src\components\Player.tsx:238: // primele 4 intervale ≈ 0–340 Hz (bas)
+web\src\components\Player.tsx:282: // Taste rapide: Spațiu, ←/→, ↑/↓, M, N (următoarea), P (anterioara)
+web\src\components\Player.tsx:462: <button onClick={handlePrev} className="control-btn" title="Piesa anterioară (P)">⏮</button>
+web\src\components\Player.tsx:464: {playing ? "❚❚" : "▶"}
+web\src\components\Player.tsx:466: <button onClick={onNext} className="control-btn" title="Piesa următoare (N)">⏭</button>
+web\src\components\PlaylistMosaic.tsx:27: // Coperta unui playlist: mozaic 2×2, o singură poză sau gradient cu ♫
+web\src\components\PlaylistMosaic.tsx:56: ♫
+web\src\components\PlaylistsView.tsx:86: ← Toate playlisturile
+web\src\components\PlaylistsView.tsx:172: 🗑
+web\src\components\Sidebar.tsx:144: ＋
+web\src\components\Sidebar.tsx:167: <p className="library-empty">Creează primul tău playlist cu butonul ＋.</p>
+web\src\components\SortBar.tsx:20: title: "asc", // A → Z
+web\src\components\SortBar.tsx:88: return sortDir === "asc" ? "A → Z" : "Z → A";
+web\src\components\SortBar.tsx:105: {active && <span className="sort-arrow">{sortDir === "asc" ? "↑" : "↓"}</span>}
+web\src\components\SortBar.tsx:118: {mineOnly ? "✓ " : ""}Doar ale mele
+web\src\components\TrackList.tsx:63: const [openMenu, setOpenMenu] = useState<number | null>(null); // meniul „＋" de pe calculator
+web\src\components\TrackList.tsx:64: const [sheetId, setSheetId] = useState<number | null>(null); // panoul „⋯" de pe telefon
+web\src\components\TrackList.tsx:144: <span className="spotify-track-index">{isSelected && isPlaying ? "▶" : index + 1}</span>
+web\src\components\TrackList.tsx:193: ＋
+web\src\components\TrackList.tsx:205: <span className="check">≡</span>
+web\src\components\TrackList.tsx:224: <span className="check">{inList ? "✓" : ""}</span>
+web\src\components\TrackList.tsx:242: ✕
+web\src\components\TrackList.tsx:252: 🗑
+web\src\components\TrackList.tsx:264: ⋯
+web\src\components\TrackList.tsx:302: <span className="track-sheet-icon">≡</span>
+web\src\components\TrackList.tsx:315: <span className="track-sheet-icon">✎</span>
+web\src\components\TrackList.tsx:334: <span className="track-sheet-icon check">{inList ? "✓" : "＋"}</span>
+web\src\components\TrackList.tsx:350: <span className="track-sheet-icon">✕</span>
+web\src\components\TrackList.tsx:363: <span className="track-sheet-icon">🗑</span>
+web\src\NavTabs.tsx:6: { id: "home", label: "Acasă", icon: "🏠" },
+web\src\NavTabs.tsx:7: { id: "search", label: "Caută", icon: "🔍" },
+web\src\NavTabs.tsx:8: { id: "playlists", label: "Playlisturi", icon: "🎶" },
+web\src\NavTabs.tsx:9: { id: "add", label: "Adaugă", icon: "＋" },

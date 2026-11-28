@@ -5,6 +5,7 @@ import type { Track } from "../types";
 import { streamUrl, coverUrl } from "../api";
 import { setLevel, isWatched, getBars, resetBars, BAR_COUNT } from "../audioLevel";
 import Cover from "./Cover";
+import { NextIcon, PauseIcon, PlayIcon, PrevIcon } from "./Icons";
 
 export type RepeatMode = "off" | "all" | "one";
 
@@ -235,7 +236,7 @@ export default function Player({
       if (isWatched()) {
         analyser.getByteFrequencyData(data);
 
-        // primele 4 intervale ≈ 0–340 Hz (bas)
+        // primele 4 intervale: aproximativ 0-340 Hz (bas)
         const bass = (data[0] + data[1] + data[2] + data[3]) / 4 / 255;
         baseline = baseline * 0.97 + bass * 0.03;
         const hit = Math.max(0, bass - baseline) * 3.2;
@@ -279,7 +280,7 @@ export default function Player({
     }
   }, [replayTick]);
 
-  // Taste rapide: Spațiu, ←/→, ↑/↓, M, N (următoarea), P (anterioara)
+  // Taste rapide: Spațiu, săgeți stânga/dreapta și sus/jos, M, N (următoarea), P (anterioara)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return; // lăsăm scurtăturile browserului în pace
@@ -459,11 +460,20 @@ export default function Player({
           >
             <ShuffleIcon />
           </button>
-          <button onClick={handlePrev} className="control-btn" title="Piesa anterioară (P)">⏮</button>
-          <button onClick={togglePlayPause} className="play-pause-btn" title={playing ? "Pauză" : "Play"}>
-            {playing ? "❚❚" : "▶"}
+          <button onClick={handlePrev} className="control-btn" title="Piesa anterioară (P)" aria-label="Piesa anterioară">
+            <PrevIcon size={18} />
           </button>
-          <button onClick={onNext} className="control-btn" title="Piesa următoare (N)">⏭</button>
+          <button
+            onClick={togglePlayPause}
+            className="play-pause-btn"
+            title={playing ? "Pauză" : "Play"}
+            aria-label={playing ? "Pauză" : "Play"}
+          >
+            {playing ? <PauseIcon size={20} /> : <PlayIcon size={20} />}
+          </button>
+          <button onClick={onNext} className="control-btn" title="Piesa următoare (N)" aria-label="Piesa următoare">
+            <NextIcon size={18} />
+          </button>
           <button
             onClick={onCycleRepeat}
             className={`control-btn ${repeat !== "off" ? "active" : ""}`}

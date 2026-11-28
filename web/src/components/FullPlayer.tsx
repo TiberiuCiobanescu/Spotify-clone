@@ -4,6 +4,7 @@ import type { Track } from "../types";
 import { coverUrl } from "../api";
 import { BAR_COUNT, getBars, getLevel, watchLevel } from "../audioLevel";
 import Cover from "./Cover";
+import { CloseIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon } from "./Icons";
 
 type Props = {
   track: Track;
@@ -81,8 +82,14 @@ export default function FullPlayer({ track, isPlaying, onClose, onPrev, onNext, 
       {showImg && <img ref={bgRef} className="fp-bg-img" src={img} alt="" />}
       <div className="fp-bg" />
 
-      <button className="fp-close" onMouseDown={noFocus} onClick={onClose} title="Închide (Esc)">
-        ✕
+      <button
+        className="fp-close"
+        onMouseDown={noFocus}
+        onClick={onClose}
+        title="Închide (Esc)"
+        aria-label="Închide"
+      >
+        <CloseIcon size={22} />
       </button>
 
       <div className="fp-label">Acum cântă</div>
@@ -109,19 +116,20 @@ export default function FullPlayer({ track, isPlaying, onClose, onPrev, onNext, 
       </div>
 
       <div className="fp-controls">
-        <button className="fp-btn" onMouseDown={noFocus} onClick={onPrev} title="Anterioara">
-          ⏮
+        <button className="fp-btn" onMouseDown={noFocus} onClick={onPrev} title="Anterioara" aria-label="Anterioara">
+          <PrevIcon size={28} />
         </button>
         <button
           className="fp-btn main"
           onMouseDown={noFocus}
           onClick={onToggle}
           title={isPlaying ? "Pauză" : "Redă"}
+          aria-label={isPlaying ? "Pauză" : "Redă"}
         >
-          {isPlaying ? "⏸" : "▶"}
+          {isPlaying ? <PauseIcon size={30} /> : <PlayIcon size={30} />}
         </button>
-        <button className="fp-btn" onMouseDown={noFocus} onClick={onNext} title="Următoarea">
-          ⏭
+        <button className="fp-btn" onMouseDown={noFocus} onClick={onNext} title="Următoarea" aria-label="Următoarea">
+          <NextIcon size={28} />
         </button>
       </div>
 
