@@ -37,15 +37,57 @@
     opacity: 0.22;
 }
 
+/* Coperta ocupă toată zona din mijloc, de la o margine la alta și până sus, sub bara cu contul
+   (lățimea și urcarea le potrivește ArtistPage.tsx). Jos, se topește în fundalul paginii. */
 .artist-hero {
     position: relative;
-    height: clamp(320px, 42vh, 440px);
-    margin-bottom: 22px;
-    border-radius: 16px;
+    height: clamp(340px, 44vh, 480px);
+    margin-bottom: 18px;
     overflow: hidden;
     isolation: isolate;
     color: #fff;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.artist-hero-bg,
+.artist-hero-shade {
+    -webkit-mask-image: linear-gradient(180deg, #000 76%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 76%, transparent 100%);
+}
+
+/* Bara cu contul stă peste copertă și, cât ești sus, e transparentă, cu butoane de sticlă */
+@media (min-width: 861px) {
+    .shell:has(.artist-page) .user-bar {
+        position: relative;
+        z-index: 20;
+    }
+}
+
+.shell.artist-top .user-bar {
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: transparent !important;
+    pointer-events: none;
+}
+
+.shell.artist-top .user-bar>* {
+    pointer-events: auto;
+}
+
+.shell.artist-top .user-bar .user-add,
+.shell.artist-top .user-bar .theme-toggle,
+.shell.artist-top .user-bar .user-logout {
+    border: none;
+    background: rgba(0, 0, 0, 0.38);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    color: #fff;
+}
+
+.shell.artist-top .user-bar .user-name-text {
+    color: #fff;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
 }
 
 .artist-hero-bg {
@@ -98,8 +140,9 @@
 
 .artist-back {
     position: absolute;
-    top: 16px;
-    left: 16px;
+    top: 18px;
+    left: var(--hero-gutter, 16px);
+    z-index: 21;
     width: 36px;
     height: 36px;
     display: inline-flex;
@@ -125,9 +168,9 @@
 
 .artist-hero-content {
     position: absolute;
-    left: 32px;
-    right: 32px;
-    bottom: 28px;
+    left: var(--hero-gutter, 32px);
+    right: var(--hero-gutter, 32px);
+    bottom: 44px;
     display: flex;
     align-items: flex-end;
     gap: 26px;

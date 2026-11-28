@@ -166,18 +166,53 @@ export default function ArtistPage({
       const hero = heroRef.current;
       const view = document.querySelector(".main-view");
       if (!hero || !view) return;
+      const ambient = hero.parentElement?.querySelector<HTMLElement>(".artist-ambient");
+
+      // pornim de la ce spune CSS-ul, apoi potrivim
       hero.style.marginLeft = "";
+      hero.style.marginTop = "";
       hero.style.width = "";
-      if (window.innerWidth > 860) return;
+      hero.style.height = "";
+      hero.style.removeProperty("--hero-gutter");
+      if (ambient) ambient.style.cssText = "";
+
       const h = hero.getBoundingClientRect();
       const v = view.getBoundingClientRect();
-      const current = parseFloat(getComputedStyle(hero).marginLeft) || 0;
-      hero.style.marginLeft = `${current - (h.left - v.left)}px`;
-      hero.style.width = `${v.width}px`;
+      const css = getComputedStyle(hero);
+      const gutter = h.left - v.left; // cât de departe e coperta de marginea din stânga
+      const rightGap = v.left + view.clientWidth - h.right;
+      const above = h.top - v.top + view.scrollTop; // cât spațiu e deasupra ei (bara de sus)
+
+      // 1. de la o margine la alta a zonei din mijloc
+      hero.style.marginLeft = `${(parseFloat(css.marginLeft) || 0) - gutter}px`;
+      hero.style.width = `${view.clientWidth}px`;
+
+      // 2. până sus de tot, sub bara cu contul (care devine transparentă peste poză)
+      if (above > 1) {
+        hero.style.marginTop = `${(parseFloat(css.marginTop) || 0) - above}px`;
+        hero.style.height = `${h.height + above}px`;
+      }
+
+      // 3. textul de pe copertă stă aliniat cu restul paginii
+      if (window.innerWidth > 860 && gutter > 0) hero.style.setProperty("--hero-gutter", `${gutter}px`);
+
+      // 4. lumina din spate acoperă tot, la fel ca poza
+      if (ambient) {
+        ambient.style.left = `${-gutter}px`;
+        ambient.style.right = `${-rightGap}px`;
+        if (above > 1) ambient.style.top = `${-above}px`;
+      }
     };
     fit();
+    // pagina apare cu o mică animație; măsurăm din nou după ce s-a terminat
+    const t1 = window.setTimeout(fit, 120);
+    const t2 = window.setTimeout(fit, 600);
     window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.removeEventListener("resize", fit);
+    };
   }, [profile]);
 
   // toate ascultările pieselor lui în ultimele 30 de zile
