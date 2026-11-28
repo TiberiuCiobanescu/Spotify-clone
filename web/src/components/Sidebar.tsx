@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import logo from "../assets/logo.png";
 import type { Playlist } from "../types";
 import PlaylistMosaic from "./PlaylistMosaic";
+import { PlusIcon } from "./Icons";
 
 export type Tab = "home" | "search" | "liked" | "stats" | "playlists" | "add" | "profile";
 
@@ -15,6 +16,8 @@ type Props = {
   likedCount: number;
 };
 
+// Aceleași iconițe ca în bara de jos de pe telefon (MobileNav).
+// Formele cu clasa "nav-fill" se umplu la pagina curentă (vezi Icons.css).
 function Icon({ children }: { children: ReactNode }) {
   return (
     <svg
@@ -23,14 +26,23 @@ function Icon({ children }: { children: ReactNode }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
+      aria-hidden="true"
     >
       {children}
     </svg>
   );
 }
+
+const LibraryIcon = () => (
+  <Icon>
+    <path d="M5 4v16" />
+    <path d="M10 4v16" />
+    <path className="nav-fill" d="M14.5 5.2l3.2-.9 3.6 14.9-3.2.8z" />
+  </Icon>
+);
 
 const NAV: { id: Tab; label: string; icon: ReactNode }[] = [
   {
@@ -38,7 +50,10 @@ const NAV: { id: Tab; label: string; icon: ReactNode }[] = [
     label: "Acasă",
     icon: (
       <Icon>
-        <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+        <path
+          className="nav-fill"
+          d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"
+        />
       </Icon>
     ),
   },
@@ -47,8 +62,8 @@ const NAV: { id: Tab; label: string; icon: ReactNode }[] = [
     label: "Caută",
     icon: (
       <Icon>
-        <circle cx="11" cy="11" r="7" />
-        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="M20 20l-4.2-4.2" />
       </Icon>
     ),
   },
@@ -57,7 +72,10 @@ const NAV: { id: Tab; label: string; icon: ReactNode }[] = [
     label: "Piese apreciate",
     icon: (
       <Icon>
-        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+        <path
+          className="nav-fill"
+          d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.5 2.7C19.5 15.4 12 20 12 20z"
+        />
       </Icon>
     ),
   },
@@ -66,9 +84,9 @@ const NAV: { id: Tab; label: string; icon: ReactNode }[] = [
     label: "Statistici",
     icon: (
       <Icon>
-        <line x1="6" y1="20" x2="6" y2="12" />
-        <line x1="12" y1="20" x2="12" y2="4" />
-        <line x1="18" y1="20" x2="18" y2="9" />
+        <rect className="nav-fill" x="4" y="12" width="4" height="8" rx="1.2" />
+        <rect className="nav-fill" x="10" y="5" width="4" height="15" rx="1.2" />
+        <rect className="nav-fill" x="16" y="9" width="4" height="11" rx="1.2" />
       </Icon>
     ),
   },
@@ -77,8 +95,7 @@ const NAV: { id: Tab; label: string; icon: ReactNode }[] = [
     label: "Adaugă piesă",
     icon: (
       <Icon>
-        <line x1="12" y1="5" x2="12" y2="19" />
-        <line x1="5" y1="12" x2="19" y2="12" />
+        <path d="M12 5v14M5 12h14" />
       </Icon>
     ),
   },
@@ -133,15 +150,16 @@ export default function Sidebar({
             }`}
             onClick={() => onChange("playlists")}
           >
-            <Icon>
-              <rect x="3" y="4" width="4" height="16" rx="1" />
-              <rect x="9" y="4" width="4" height="16" rx="1" />
-              <path d="M15 6l4-1 3 15-4 1z" />
-            </Icon>
+            <LibraryIcon />
             <span>Biblioteca ta</span>
           </button>
-          <button className="library-add" title="Creează playlist" onClick={() => setCreating((c) => !c)}>
-            ＋
+          <button
+            className="library-add"
+            title="Creează playlist"
+            aria-label="Creează playlist"
+            onClick={() => setCreating((c) => !c)}
+          >
+            <PlusIcon size={18} />
           </button>
         </div>
 
@@ -164,7 +182,7 @@ export default function Sidebar({
 
         <div className="library-list">
           {playlists.length === 0 && !creating && (
-            <p className="library-empty">Creează primul tău playlist cu butonul ＋.</p>
+            <p className="library-empty">Creează primul tău playlist cu butonul de lângă „Biblioteca ta".</p>
           )}
           {playlists.map((p) => {
             const active = tab === "playlists" && selectedPlaylistId === p.id;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./PlaylistsView.css";
 import type { Playlist } from "../types";
 import PlaylistMosaic from "./PlaylistMosaic";
+import { ArrowLeftIcon, EditIcon, TrashIcon } from "./Icons";
 
 type Props = {
   playlists: Playlist[];
@@ -22,14 +23,6 @@ const formatTotal = (seconds: number) => {
   const m = minutes % 60;
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 };
-
-const PencilIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M12 20h9" />
-    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-  </svg>
-);
 
 export default function PlaylistsView({
   playlists,
@@ -82,8 +75,13 @@ export default function PlaylistsView({
     const totalSeconds = selected.tracks.reduce((sum, t) => sum + (t.durationSeconds ?? 0), 0);
     return (
       <>
-        <button className="playlist-back" onClick={onBack}>
-          ← Toate playlisturile
+        <button
+          className="playlist-back"
+          onClick={onBack}
+          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+        >
+          <ArrowLeftIcon size={16} />
+          Toate playlisturile
         </button>
 
         <div className="playlist-hero">
@@ -110,8 +108,13 @@ export default function PlaylistsView({
               <h1 className="playlist-hero-name">
                 {selected.name}
                 {onRename && (
-                  <button className="playlist-rename-btn" onClick={startRename} title="Redenumește playlistul">
-                    <PencilIcon />
+                  <button
+                    className="playlist-rename-btn"
+                    onClick={startRename}
+                    title="Redenumește playlistul"
+                    aria-label="Redenumește playlistul"
+                  >
+                    <EditIcon size={16} />
                   </button>
                 )}
               </h1>
@@ -164,12 +167,13 @@ export default function PlaylistsView({
               <button
                 className="spotify-delete-btn"
                 title="Șterge playlistul"
+                aria-label={`Șterge playlistul ${p.name}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   onDeletePlaylist(p.id);
                 }}
               >
-                🗑
+                <TrashIcon size={17} />
               </button>
             </div>
           ))}

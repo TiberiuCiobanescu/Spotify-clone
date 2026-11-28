@@ -42,3 +42,13 @@ button .icon {
         animation: none;
     }
 }
+
+/* Meniul din stânga (calculator): la pagina curentă iconița devine plină */
+.side-nav-item .nav-fill {
+    fill: transparent;
+    transition: fill 0.2s;
+}
+
+.side-nav-item.active .nav-fill {
+    fill: currentColor;
+}

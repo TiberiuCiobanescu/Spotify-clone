@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import "./ArtistPage.css";
+import { ArrowLeftIcon, PlayIcon } from "./Icons";
 
 type Props = {
   name: string;
@@ -13,8 +14,13 @@ type Props = {
 export default function ArtistPage({ name, trackCount, canPlay, onBack, onPlay, children }: Props) {
   return (
     <div className="artist-page">
-      <button className="artist-back" onClick={onBack}>
-        ← Înapoi
+      <button
+        className="artist-back"
+        onClick={onBack}
+        style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+      >
+        <ArrowLeftIcon size={16} />
+        Înapoi
       </button>
 
       <div className="artist-header">
@@ -29,8 +35,14 @@ export default function ArtistPage({ name, trackCount, canPlay, onBack, onPlay, 
       </div>
 
       {canPlay && (
-        <button className="artist-play" onClick={onPlay} title="Redă piesele artistului">
-          ▶
+        <button
+          className="artist-play"
+          onClick={onPlay}
+          title="Redă piesele artistului"
+          aria-label="Redă piesele artistului"
+          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+        >
+          <PlayIcon size={24} />
         </button>
       )}
 
