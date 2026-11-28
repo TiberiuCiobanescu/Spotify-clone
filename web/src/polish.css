@@ -189,3 +189,52 @@
     height: 0;
     display: none;
 }
+
+/* ---------- Bara de sus pe telefon ----------
+   Rămâne lipită sus, dar fără fundalul ei: se văd doar butoanele (Adaugă, tema, contul),
+   fiecare cu fundalul lui de „sticlă", ca să se citească peste orice trece pe sub ele. */
+
+@media (max-width: 860px) {
+    .shell .user-bar {
+        background: transparent !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        box-shadow: none !important;
+        border-color: transparent !important;
+        pointer-events: none;
+        /* spațiul gol dintre butoane nu blochează apăsările */
+    }
+
+    .shell .user-bar>* {
+        pointer-events: auto;
+    }
+
+    .shell .user-bar .user-add,
+    .shell .user-bar .theme-toggle {
+        border: none;
+        background: rgba(18, 18, 22, 0.55);
+        -webkit-backdrop-filter: blur(16px) saturate(1.4);
+        backdrop-filter: blur(16px) saturate(1.4);
+        color: #fff;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    }
+
+    [data-theme="light"] .shell .user-bar .user-add,
+    [data-theme="light"] .shell .user-bar .theme-toggle {
+        background: rgba(255, 255, 255, 0.72);
+        color: #111;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    }
+
+    .shell .user-bar .user-name-btn {
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    /* pe coperta artistului, butoanele rămân de sticlă închisă (peste poză) */
+    [data-theme="light"] .shell.artist-top .user-bar .user-add,
+    [data-theme="light"] .shell.artist-top .user-bar .theme-toggle {
+        background: rgba(0, 0, 0, 0.38);
+        color: #fff;
+        box-shadow: none;
+    }
+}
