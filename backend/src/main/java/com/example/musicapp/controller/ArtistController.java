@@ -247,7 +247,9 @@ public class ArtistController {
         if (url != null) {
             return ResponseEntity.status(HttpStatus.FOUND)
                     .location(URI.create(url))
-                    .cacheControl(CacheControl.maxAge(Duration.ofMinutes(50)))
+                    // redirecționarea se ține minte doar 5 minute: linkul semnat expiră după o oră,
+                    // iar o poză abia urcată trebuie să apară repede și pe telefon
+                    .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)))
                     .build();
         }
         Resource resource = storage.load(key);

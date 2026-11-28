@@ -1340,3 +1340,9 @@
 .shell:has(.artist-page) .main-view {
     overscroll-behavior-y: none;
 }
+
+/* Pe pagina artistului, fundalul zonei din mijloc rămâne simplu (fără dunga colorată de la piesa
+   care cântă), ca poza să se topească într-o singură culoare. Culoarea vine din „lumina" pozei. */
+.shell:has(.artist-page) .main-view {
+    background-image: none !important;
+}

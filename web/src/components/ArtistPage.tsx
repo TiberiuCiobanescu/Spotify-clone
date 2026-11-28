@@ -180,12 +180,14 @@ export default function ArtistPage({
       const v = view.getBoundingClientRect();
       const css = getComputedStyle(hero);
       const gutter = h.left - v.left; // cât de departe e coperta de marginea din stânga
-      const rightGap = v.left + view.clientWidth - h.right;
+      // toată lățimea zonei, inclusiv sub bara de derulare (care e subțire și stă peste conținut)
+      const fullWidth = (view as HTMLElement).offsetWidth;
+      const rightGap = v.left + fullWidth - h.right;
       const above = h.top - v.top + view.scrollTop; // cât spațiu e deasupra ei (bara de sus)
 
       // 1. de la o margine la alta a zonei din mijloc
       hero.style.marginLeft = `${(parseFloat(css.marginLeft) || 0) - gutter}px`;
-      hero.style.width = `${view.clientWidth}px`;
+      hero.style.width = `${fullWidth}px`;
 
       // 2. până sus de tot, sub bara cu contul (care devine transparentă peste poză)
       if (above > 1) {
