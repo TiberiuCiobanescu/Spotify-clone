@@ -32,6 +32,7 @@ import EditTrackModal from "./components/EditTrackModal";
 import AuthPage from "./components/AuthPage";
 import ArtistPage from "./components/ArtistPage";
 import RecentRow from "./components/RecentRow";
+import HomeShelves from "./components/HomeShelves";
 import StatsPage from "./components/StatsPage";
 import ProfilePage from "./components/ProfilePage";
 import MobileNav from "./components/MobileNav";
@@ -633,6 +634,17 @@ function App() {
                     <RecentRow tracks={recent} currentId={current?.id ?? null} onSelect={jumpTo} />
                   </>
                 )}
+
+                <HomeShelves
+                  playlists={playlists}
+                  tracks={tracks}
+                  onOpenPlaylist={(id) => {
+                    setSelectedArtist(null);
+                    setSelectedPlaylistId(id);
+                    setTab("playlists");
+                  }}
+                  onArtistClick={setSelectedArtist}
+                />
 
                 <h2 className="section-title">Toate piesele</h2>
                 {sortBar}

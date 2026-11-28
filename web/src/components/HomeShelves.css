@@ -1,0 +1,113 @@
+/* Rândurile de pe pagina Acasă care se derulează în lateral */
+.shelf {
+    margin-bottom: 8px;
+}
+
+.shelf-row {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 0 18px;
+    padding: 2px 0 6px;
+}
+
+.shelf-row::-webkit-scrollbar {
+    display: none;
+}
+
+.shelf-card {
+    flex: 0 0 auto;
+    width: 150px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    scroll-snap-align: start;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.15s;
+}
+
+.shelf-card:active {
+    transform: scale(0.97);
+}
+
+/* Coperta playlistului: pătrat */
+.shelf-card .shelf-cover {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+
+/* Poza artistului: cerc */
+.shelf-artist-img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    margin-bottom: 6px;
+    border-radius: 50%;
+    overflow: hidden;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+
+.shelf-artist-img .cover {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    font-size: 48px;
+}
+
+.shelf-card.artist {
+    text-align: center;
+}
+
+.shelf-name {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-h);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.shelf-sub {
+    font-size: 12.5px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Pe calculator, la hover */
+@media (hover: hover) {
+    .shelf-card:hover .shelf-name {
+        text-decoration: underline;
+    }
+}
+
+/* Pe telefon: carduri puțin mai mici, ca să se vadă că rândul continuă */
+@media (max-width: 860px) {
+    .shelf-card {
+        width: 132px;
+    }
+
+    /* rândul ajunge până la marginea ecranului, ca să se vadă că se poate derula */
+    .shelf-row {
+        gap: 14px;
+        margin: 0 -16px 18px;
+        padding: 2px 16px 6px;
+        scroll-padding-left: 16px;
+    }
+}
