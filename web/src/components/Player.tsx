@@ -467,8 +467,15 @@ export default function Player({
     set("pause", () => actions.current.pause());
     set("previoustrack", () => actions.current.prev());
     set("nexttrack", () => actions.current.next());
-    set("seekbackward", (d) => actions.current.seekBy(-(d.seekOffset ?? 10)));
-    set("seekforward", (d) => actions.current.seekBy(d.seekOffset ?? 10));
+    // Pe iPhone, dacă oferim „±10 secunde", ecranul de blocare le arată în locul butoanelor
+    // anterioara/următoarea. Acolo le lăsăm deoparte; bara de progres se poate trage în continuare.
+    if (IS_IOS) {
+      set("seekbackward", null);
+      set("seekforward", null);
+    } else {
+      set("seekbackward", (d) => actions.current.seekBy(-(d.seekOffset ?? 10)));
+      set("seekforward", (d) => actions.current.seekBy(d.seekOffset ?? 10));
+    }
     set("seekto", (d) => {
       if (d.seekTime != null) actions.current.seekTo(d.seekTime);
     });
