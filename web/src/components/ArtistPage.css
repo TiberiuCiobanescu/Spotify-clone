@@ -1065,19 +1065,29 @@
         margin: calc(-66px - env(safe-area-inset-top)) -16px 18px;
         border-radius: 0;
         box-shadow: none;
+        overflow: hidden;
     }
 
-    /* pe tema întunecată, poza se topește jos în fundalul paginii */
-    :root:not([data-theme="light"]) .artist-hero::after {
-        content: "";
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: 90px;
-        z-index: -1;
-        background: linear-gradient(180deg, transparent, var(--bg, #121214));
-        pointer-events: none;
+    /* jos, poza se topește în fundalul paginii (doar poza și umbra, nu și textul) */
+    .artist-hero-bg,
+    .artist-hero-shade {
+        -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
+        mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
+    }
+
+    /* artist fără poză: coperta e mai joasă, iar cercul cu inițiala mai mic */
+    .artist-hero:not(.has-banner) {
+        height: calc(330px + env(safe-area-inset-top));
+    }
+
+    .artist-hero:not(.has-banner) .artist-photo {
+        width: 92px;
+        height: 92px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .artist-hero:not(.has-banner) .artist-photo span {
+        font-size: 40px;
     }
 
     .artist-ambient {

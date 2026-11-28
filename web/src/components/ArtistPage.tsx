@@ -158,6 +158,28 @@ export default function ArtistPage({
     };
   }, []);
 
+  // Pe telefon, coperta trebuie să ocupe exact lățimea ecranului, de la o margine la alta.
+  // O măsurăm și o potrivim, ca să nu depindem de marginile puse de alte stiluri.
+  const heroRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const fit = () => {
+      const hero = heroRef.current;
+      const view = document.querySelector(".main-view");
+      if (!hero || !view) return;
+      hero.style.marginLeft = "";
+      hero.style.width = "";
+      if (window.innerWidth > 860) return;
+      const h = hero.getBoundingClientRect();
+      const v = view.getBoundingClientRect();
+      const current = parseFloat(getComputedStyle(hero).marginLeft) || 0;
+      hero.style.marginLeft = `${current - (h.left - v.left)}px`;
+      hero.style.width = `${v.width}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [profile]);
+
   // toate ascultările pieselor lui în ultimele 30 de zile
   const monthlyPlays = popular.reduce((sum, p) => sum + p.plays, 0);
 
@@ -176,7 +198,7 @@ export default function ArtistPage({
       )}
 
       {/* ---------- Coperta: poza de profil a artistului, pe toată lățimea ---------- */}
-      <header className={`artist-hero ${photo ? "has-banner" : ""}`}>
+      <header ref={heroRef} className={`artist-hero ${photo ? "has-banner" : ""}`}>
         <div className="artist-hero-bg" style={{ background: fallback }}>
           {photo && coverLowRes && <img src={photo} alt="" className="artist-hero-img blurred" />}
           {photo && (

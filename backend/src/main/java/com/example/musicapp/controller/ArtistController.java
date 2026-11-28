@@ -177,7 +177,8 @@ public class ArtistController {
     // ---------- Populare ----------
 
     // GET /api/artists/popular?name=RAVA&days=30
-    // Piesele artistului ascultate cel mai des de toți utilizatorii în ultimele `days` zile (cel mult 10).
+    // Piesele artistului ascultate de toți utilizatorii în ultimele `days` zile, de la cea mai ascultată.
+    // Frontendul arată primele 5 (sau 10) și adună totul pentru „ascultări luna aceasta”.
     @GetMapping("/popular")
     public List<PopularTrack> popular(@RequestParam String name,
                                       @RequestParam(defaultValue = "30") int days,
@@ -208,7 +209,6 @@ public class ArtistController {
                                 "group by p.trackId order by count(p) desc", Object[].class)
                 .setParameter("ids", ids)
                 .setParameter("since", since)
-                .setMaxResults(10)
                 .getResultList();
 
         return rows.stream()
