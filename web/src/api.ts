@@ -361,6 +361,20 @@ export async function renamePlaylist(id: number, name: string): Promise<boolean>
   });
   return res.ok;
 }
+/* ---------- Drepturi ---------- */
+
+// Ești administrator? (atunci poți edita titlul, artistul și coperta oricărei piese)
+export async function getIsAdmin(): Promise<boolean> {
+  try {
+    const res = await authFetch(`${API}/permissions`);
+    if (!res.ok) return false;
+    const data = await res.json();
+    return data.admin === true;
+  } catch {
+    return false;
+  }
+}
+
 /* ---------- Artiști ---------- */
 
 const ARTISTS = `${BASE}/artists`;

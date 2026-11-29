@@ -1,6 +1,7 @@
 package com.example.musicapp.controller;
 
 import org.springframework.data.domain.Sort;
+import com.example.musicapp.config.AdminService;
 import com.example.musicapp.model.Track;
 import com.example.musicapp.model.TrackLike;
 import com.example.musicapp.repository.PlaylistRepository;
@@ -39,15 +40,18 @@ public class TrackController {
     private final PlaylistRepository playlistRepository;
     private final TrackLikeRepository trackLikeRepository;
     private final FileStorage storage;
+    private final AdminService adminService;
 
     public TrackController(TrackRepository trackRepository,
                            PlaylistRepository playlistRepository,
                            TrackLikeRepository trackLikeRepository,
-                           FileStorage storage) {
+                           FileStorage storage,
+                           AdminService adminService) {
         this.trackRepository = trackRepository;
         this.playlistRepository = playlistRepository;
         this.trackLikeRepository = trackLikeRepository;
         this.storage = storage;
+        this.adminService = adminService;
     }
 
     // ---------- Ajutoare ----------
@@ -57,6 +61,12 @@ public class TrackController {
     // Doar cel care a postat piesa o poate modifica
     private static boolean isOwner(Track track, Authentication auth) {
         return auth != null && track.getOwner() != null && track.getOwner().equals(auth.getName());
+    }
+
+    // Titlul, artistul și coperta: le poate schimba cel care a postat piesa sau administratorul
+    // (ca să poată corecta nume scrise greșit). Ștergerea și vizibilitatea rămân doar ale proprietarului.
+    private boolean canEditInfo(Track track, Authentication auth) {
+        return isOwner(track, auth) || adminService.isAdmin(auth);
     }
 
     // O piesă publică o vede oricine; una privată doar proprietarul ei
@@ -107,6 +117,13 @@ public class TrackController {
 
     // ---------- Citire ----------
 
+    // GET /api/tracks/permissions → { "admin": true } pentru administrator
+    // (site-ul arată atunci creionul de editare la toate piesele)
+    @GetMapping("/permissions")
+    public Map<String, Boolean> permissions(Authentication auth) {
+        return Map.of("admin", adminService.isAdmin(auth));
+    }
+
     @GetMapping
     public List<Track> getAll(Authentication auth) {
         List<Track> visible = trackRepository.findAll(Sort.by("id")).stream()
@@ -143,7 +160,7 @@ public class TrackController {
         if (track == null) {
             return ResponseEntity.notFound().build();
         }
-        if (!isOwner(track, auth)) {
+        if (!canEditInfo(track, auth)) {
             return FORBIDDEN;
         }
         String title = data.getTitle() == null ? "" : data.getTitle().trim();
@@ -312,7 +329,7 @@ public class TrackController {
         if (track == null) {
             return ResponseEntity.notFound().build();
         }
-        if (!isOwner(track, auth)) {
+        if (!canEditInfo(track, auth)) {
             return FORBIDDEN;
         }
         String ext = coverExtension(file.getContentType());

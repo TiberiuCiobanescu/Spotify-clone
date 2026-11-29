@@ -20,6 +20,7 @@ import {
   clearSession,
   recordPlay,
   getRecent,
+  getIsAdmin,
 } from "./api";
 import TrackList from "./components/TrackList";
 import TrackListSkeleton from "./components/TrackListSkeleton";
@@ -73,6 +74,8 @@ function App() {
   // Serverul gratuit „doarme" după 15 minute; cât se trezește, arătăm un mesaj și reîncercăm singuri
   const [serverWaking, setServerWaking] = useState(false);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  // Administratorul poate corecta titlul și artistul oricărei piese
+  const [isAdmin, setIsAdmin] = useState(false);
   const [recent, setRecent] = useState<Track[]>([]);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<number | null>(null);
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
@@ -175,11 +178,13 @@ function App() {
     loadTracks();
     loadPlaylists();
     loadRecent();
+    getIsAdmin().then(setIsAdmin);
   }, [user]);
 
   const handleLogout = () => {
     clearSession();
     setUser(null);
+    setIsAdmin(false);
     setTracks([]);
     setPlaylists([]);
     setRecent([]);
@@ -580,6 +585,7 @@ function App() {
                     likedIds={likedIds}
                     onToggleLike={handleToggleLike}
                     onEdit={setEditing}
+                    canEditAll={isAdmin}
                     onDelete={handleDelete}
                     onArtistClick={setSelectedArtist}
                     onAddToQueue={addToQueue}
@@ -673,6 +679,7 @@ function App() {
                     likedIds={likedIds}
                     onToggleLike={handleToggleLike}
                     onEdit={setEditing}
+                    canEditAll={isAdmin}
                     onDelete={handleDelete}
                     onArtistClick={setSelectedArtist}
                     onAddToQueue={addToQueue}
@@ -700,6 +707,7 @@ function App() {
                     likedIds={likedIds}
                     onToggleLike={handleToggleLike}
                     onEdit={setEditing}
+                    canEditAll={isAdmin}
                     onArtistClick={setSelectedArtist}
                     onAddToQueue={addToQueue}
                     playlists={playlists}
@@ -754,6 +762,7 @@ function App() {
                     likedIds={likedIds}
                     onToggleLike={handleToggleLike}
                     onEdit={setEditing}
+                    canEditAll={isAdmin}
                     onDelete={handleDelete}
                     onArtistClick={setSelectedArtist}
                     onAddToQueue={addToQueue}

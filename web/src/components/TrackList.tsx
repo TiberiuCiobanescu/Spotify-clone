@@ -22,6 +22,7 @@ type Props = {
   onSelect: (track: Track) => void;
   currentUser?: string | null; // userul logat: doar piesele lui pot fi editate sau șterse
   onEdit?: (track: Track) => void; // deschide fereastra de editare
+  canEditAll?: boolean; // administratorul poate edita orice piesă (nu și șterge)
   onDelete?: (id: number) => void; // șterge piesa definitiv
   onRemove?: (id: number) => void; // scoate piesa dintr-un playlist
   onArtistClick?: (name: string) => void; // deschide pagina artistului
@@ -60,6 +61,7 @@ export default function TrackList({
   onSelect,
   currentUser,
   onEdit,
+  canEditAll = false,
   onDelete,
   onRemove,
   onArtistClick,
@@ -125,7 +127,8 @@ export default function TrackList({
     ));
   };
 
-  const isMine = (t: Track) => !!currentUser && t.owner === currentUser; // doar proprietarul poate edita/șterge
+  const isMine = (t: Track) => !!currentUser && t.owner === currentUser; // doar proprietarul poate șterge
+  const canEdit = (t: Track) => canEditAll || isMine(t); // editează proprietarul sau administratorul
   const canQueue = (t: Track) => !!onAddToQueue && !!t.filePath;
   const hasPlaylistMenu = !!playlists && !!onTogglePlaylist;
   const sheetTrack = sheetId === null ? null : tracks.find((t) => t.id === sheetId) ?? null;
@@ -140,7 +143,7 @@ export default function TrackList({
           const mine = isMine(t);
           const showPlusMenu = hasPlaylistMenu || canQueue(t);
           const hasMore =
-            (!!onEdit && mine) || hasPlaylistMenu || canQueue(t) || !!onRemove || (!!onDelete && mine);
+            (!!onEdit && canEdit(t)) || hasPlaylistMenu || canQueue(t) || !!onRemove || (!!onDelete && mine);
           return (
             <div
               key={t.id}
@@ -167,7 +170,7 @@ export default function TrackList({
               <div className="track-actions" onClick={(e) => e.stopPropagation()}>
                 <span className="track-duration">{formatDuration(t.durationSeconds)}</span>
 
-                {onEdit && mine && (
+                {onEdit && canEdit(t) && (
                   <button
                     className="track-menu-btn"
                     title="Editează piesa"
@@ -316,7 +319,7 @@ export default function TrackList({
               </button>
             )}
 
-            {onEdit && isMine(sheetTrack) && (
+            {onEdit && canEdit(sheetTrack) && (
               <button
                 className="track-sheet-item"
                 onClick={() => {
