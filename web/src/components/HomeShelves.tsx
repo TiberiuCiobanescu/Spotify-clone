@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Playlist, Track } from "../types";
-import { splitArtists } from "../artists";
+import { trackArtists } from "../artists";
 import { ARTIST_UPDATED_EVENT, artistImageUrl, artistKey, getArtistPhotos, type ArtistPhoto } from "../api";
 import Cover from "./Cover";
 import PlaylistMosaic from "./PlaylistMosaic";
@@ -23,7 +23,7 @@ type ArtistInfo = {
 function topArtists(tracks: Track[]): ArtistInfo[] {
   const map = new Map<string, ArtistInfo>();
   for (const t of tracks) {
-    for (const name of splitArtists(t.artist)) {
+    for (const name of trackArtists(t)) {
       const key = name.toLowerCase();
       const found = map.get(key);
       if (!found) {

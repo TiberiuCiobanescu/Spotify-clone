@@ -97,7 +97,7 @@ public class ArtistController {
         String display = null;
         for (Track t : trackRepository.findAll()) {
             if (!TrackController.canSee(t, auth)) continue;
-            for (String n : ArtistNames.split(t.getArtist())) {
+            for (String n : ArtistNames.ofTrack(t.getArtist(), t.getTitle())) {
                 if (ArtistNames.key(n).equals(key)) {
                     count++;
                     if (display == null) display = n;
@@ -190,7 +190,7 @@ public class ArtistController {
         List<Long> ids = new ArrayList<>();
         for (Track t : trackRepository.findAll()) {
             if (!TrackController.canSee(t, auth)) continue;
-            for (String n : ArtistNames.split(t.getArtist())) {
+            for (String n : ArtistNames.ofTrack(t.getArtist(), t.getTitle())) {
                 if (ArtistNames.key(n).equals(key)) {
                     ids.add(t.getId());
                     break;
