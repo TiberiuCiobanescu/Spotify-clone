@@ -50,8 +50,8 @@
 
 .artist-hero-bg,
 .artist-hero-shade {
-    -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 82%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 90%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 90%, transparent 100%);
 }
 
 /* Bara cu contul stă peste copertă și, cât ești sus, e transparentă, cu butoane de sticlă */
@@ -170,8 +170,8 @@
     position: absolute;
     left: var(--hero-gutter, 32px);
     right: var(--hero-gutter, 32px);
-    bottom: calc(18% + 16px);
-    /* textul stă deasupra zonei în care poza se stinge */
+    bottom: calc(10% + 8px);
+    /* textul stă jos, chiar deasupra zonei în care poza se stinge */
     display: flex;
     align-items: flex-end;
     gap: 26px;
