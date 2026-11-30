@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import 'models/track.dart';
+
 /// Eroare cu un mesaj care poate fi afișat direct utilizatorului.
 class ApiException implements Exception {
   const ApiException(this.message);
@@ -45,12 +47,13 @@ class ApiClient extends ChangeNotifier {
     }
   }
 
-  /// Trimite o cerere "în gol" ca serverul să înceapă să pornească.
-  Future<void> wakeUp() async {
+  /// Trezește serverul. Orice răspuns (chiar 401) înseamnă că e pornit.
+  Future<bool> wakeUp() async {
     try {
       await _http.get(Uri.parse('$baseUrl/tracks')).timeout(_timeout);
+      return true;
     } catch (_) {
-      // Nu contează răspunsul.
+      return false;
     }
   }
 
@@ -74,27 +77,81 @@ class ApiClient extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<List<Map<String, dynamic>>> getTracks() async {
-    final response = await _send(
-      () => _http.get(
-        Uri.parse('$baseUrl/tracks'),
-        headers: {'Authorization': 'Bearer $_token'},
+  /// Adresa copertei. Imaginile nu trimit antetul Authorization, așa că
+  /// pentru piesele private tokenul se pune în adresă (ca pe web).
+  String? coverUrl(Track track) {
+    final path = track.coverPath;
+    if (path == null) return null;
+
+    var url =
+        '$baseUrl/tracks/${track.id}/cover'
+        '?v=${Uri.encodeQueryComponent(path)}';
+    final token = _token;
+    if (!track.isPublic && token != null) {
+      url += '&token=${Uri.encodeQueryComponent(token)}';
+    }
+    return url;
+  }
+
+  Future<List<Track>> getTracks() => _getTrackList('/tracks');
+
+  Future<List<Track>> getRecent() => _getTrackList('/history/recent');
+
+  /// Playerul nu trimite antetul Authorization, deci tokenul stă în adresă.
+  String streamUrl(Track track) {
+    return '$baseUrl/tracks/${track.id}/stream'
+        '?token=${Uri.encodeQueryComponent(_token ?? '')}';
+  }
+
+  /// Salvează piesa în istoric.
+  Future<void> recordPlay(int trackId) async {
+    await _authorized(
+      (headers) =>
+          _http.post(Uri.parse('$baseUrl/history/$trackId'), headers: headers),
+    );
+  }
+
+  Future<void> setLiked(int trackId, bool liked) async {
+    await _authorized(
+      (headers) => _http.put(
+        Uri.parse('$baseUrl/tracks/$trackId/like?liked=$liked'),
+        headers: headers,
       ),
     );
+  }
 
-    if (response.statusCode == 401 || response.statusCode == 403) {
-      await logout();
-      throw const ApiException('Sesiunea a expirat. Autentifică-te din nou.');
-    }
-    if (response.statusCode != 200) {
-      throw ApiException('Eroare de server (${response.statusCode}).');
-    }
+  Future<List<Track>> _getTrackList(String path) async {
+    final response = await _authorized(
+      (headers) => _http.get(Uri.parse('$baseUrl$path'), headers: headers),
+    );
 
     final data = _decode(response);
     if (data is! List) {
       throw const ApiException('Răspuns neașteptat de la server.');
     }
-    return data.cast<Map<String, dynamic>>();
+    return data
+        .map((item) => Track.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Cerere cu token. La 401 sesiunea a expirat și ieșim din cont.
+  Future<http.Response> _authorized(
+    Future<http.Response> Function(Map<String, String> headers) request,
+  ) async {
+    final token = _token;
+    final response = await _send(
+      () => request({'Authorization': 'Bearer $token'}),
+    );
+
+    if (response.statusCode == 401) {
+      // Ignorăm răspunsurile întârziate de la o sesiune veche.
+      if (token == _token) await logout();
+      throw const ApiException('Sesiunea a expirat. Autentifică-te din nou.');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException('Eroare de server (${response.statusCode}).');
+    }
+    return response;
   }
 
   Future<void> _authenticate(
@@ -110,9 +167,8 @@ class ApiClient extends ChangeNotifier {
       ),
     );
 
-    final status = response.statusCode;
-    if (status != 200 && status != 201) {
-      throw ApiException(_authError(action, status));
+    if (response.statusCode != 200) {
+      throw ApiException(_serverError(response));
     }
 
     final data = _decode(response);
@@ -131,18 +187,17 @@ class ApiClient extends ChangeNotifier {
     notifyListeners();
   }
 
-  String _authError(String action, int status) {
-    if (status >= 500) {
-      return 'Serverul are o problemă ($status). Încearcă din nou.';
+  /// Backendul trimite {"error": "mesaj în română"}.
+  String _serverError(http.Response response) {
+    try {
+      final data = _decode(response);
+      if (data is Map && data['error'] is String && response.statusCode < 500) {
+        return data['error'] as String;
+      }
+    } on ApiException {
+      // Răspunsul nu e JSON: folosim mesajul general.
     }
-    if (action == 'login' && [400, 401, 403].contains(status)) {
-      return 'Nume de utilizator sau parolă greșite.';
-    }
-    if (action == 'register' && [400, 409].contains(status)) {
-      return 'Contul nu a putut fi creat. Numele poate fi deja folosit '
-          'sau datele nu sunt acceptate.';
-    }
-    return 'Cererea a eșuat (cod $status).';
+    return 'Ceva nu a mers (cod ${response.statusCode}). Încearcă din nou.';
   }
 
   Future<http.Response> _send(Future<http.Response> Function() request) async {

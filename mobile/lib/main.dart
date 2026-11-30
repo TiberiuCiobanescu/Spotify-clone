@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
-import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/main_screen.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -29,7 +29,7 @@ class MusicApp extends StatelessWidget {
       home: ListenableBuilder(
         listenable: api,
         builder: (context, _) {
-          return api.isLoggedIn ? HomeScreen(api: api) : LoginScreen(api: api);
+          return api.isLoggedIn ? MainScreen(api: api) : LoginScreen(api: api);
         },
       ),
     );
